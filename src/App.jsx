@@ -19,6 +19,7 @@ import ReviewsView from './pages/ReviewsView';
 import CitiesView from './pages/CitiesView';
 import AddressRequestsView from './pages/AddressRequestsView';
 import DocumentRequestsView from './pages/DocumentRequestsView';
+import ItemDeletionRequestsView from './pages/ItemDeletionRequestsView';
 import SettingsView from './pages/SettingsView';
 
 // Modals
@@ -422,6 +423,26 @@ export default function App() {
     return <Login onLoginSuccess={handleLoginSuccess} />;
   }
 
+
+  const handleItemDeletionAction = async (itemId, action, reason = '') => {
+    try {
+      const body = { action };
+      if (action === 'reject' && reason) body.reason = reason;
+      const response = await apiFetch(`/kitchen/item/${itemId}/deletion-action/`, {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
+      if (response.ok) {
+        showToast(action === "approve" ? "Food item permanently deleted." : "Deletion request rejected. Item restored to live menu.");
+        fetchAllData(true);
+      } else {
+        showToast("Failed to process item deletion action.");
+      }
+    } catch (err) {
+      showToast(`Error: ${err.message}`);
+    }
+  };
+
   return (
     <div className="app-container">
       {/* Responsive Sidebar */}
@@ -431,6 +452,7 @@ export default function App() {
         setSearchQuery={setSearchQuery}
         pendingAddressCount={pendingAddressCount}
         pendingDocCount={pendingDocCount}
+          pendingItemDeletionCount={items.filter(i => i.deletion_requested === true).length}
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -556,6 +578,15 @@ export default function App() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   handleToggleDocumentVerification={handleToggleDocumentVerification}
+                />
+              )}
+
+              {activeTab === 'item_deletions' && (
+                <ItemDeletionRequestsView
+                  items={items}
+                  searchQuery={searchQuery}
+                  onRefresh={() => fetchAllData(true)}
+                  handleItemDeletionAction={handleItemDeletionAction}
                 />
               )}
 

@@ -11,7 +11,7 @@ import {
   FileCheck,
   Settings,
   LogOut,
-  X,
+  X, Trash2,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
@@ -22,6 +22,7 @@ export default function Sidebar({
   setSearchQuery,
   pendingAddressCount = 0,
   pendingDocCount = 0,
+  pendingItemDeletionCount = 0,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -45,6 +46,7 @@ export default function Sidebar({
     { id: 'cities', label: 'Cities', icon: MapPin },
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount },
     { id: 'doc_requests', label: 'Document Requests', icon: FileCheck, badge: pendingDocCount },
+    { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
