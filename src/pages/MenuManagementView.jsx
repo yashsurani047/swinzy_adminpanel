@@ -151,11 +151,23 @@ export default function MenuManagementView({
                           <span style={{ fontWeight: '800', color: 'var(--primary-color)', fontSize: '1rem' }}>
                             ₹{item.price}
                           </span>
-                          {item.discount_price && (
-                            <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: '700' }}>
-                              ₹{item.discount_price} ({item.discount_percentage || 0}% OFF)
-                            </span>
-                          )}
+                          {item.discount_price && (() => {
+                            const base = parseFloat(item.price) || 0;
+                            const disc = parseFloat(item.discount_price) || 0;
+                            let pct = 0;
+                            if (base > 0 && disc > 0 && disc < base) {
+                              const calc = ((base - disc) / base) * 100;
+                              pct = Number.isInteger(calc) ? calc : parseFloat(calc.toFixed(1));
+                            } else if (item.discount_percentage) {
+                              const parsed = parseFloat(item.discount_percentage);
+                              pct = Number.isInteger(parsed) ? parsed : parseFloat(parsed.toFixed(1));
+                            }
+                            return (
+                              <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: '700' }}>
+                                ₹{item.discount_price} ({pct}% OFF)
+                              </span>
+                            );
+                          })()}
                         </div>
                       </td>
                       <td>

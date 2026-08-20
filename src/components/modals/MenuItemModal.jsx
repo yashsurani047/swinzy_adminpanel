@@ -8,6 +8,18 @@ export default function MenuItemModal({
 }) {
   if (!selectedItem) return null;
 
+  const basePrice = parseFloat(selectedItem.price) || 0;
+  const discountPrice = parseFloat(selectedItem.discount_price) || 0;
+  let discountPercentage = 0;
+
+  if (basePrice > 0 && discountPrice > 0 && discountPrice < basePrice) {
+    const calculated = ((basePrice - discountPrice) / basePrice) * 100;
+    discountPercentage = Number.isInteger(calculated) ? calculated : parseFloat(calculated.toFixed(1));
+  } else if (selectedItem.discount_percentage) {
+    const parsed = parseFloat(selectedItem.discount_percentage);
+    discountPercentage = Number.isInteger(parsed) ? parsed : parseFloat(parsed.toFixed(1));
+  }
+
   return (
     <div className="modal-overlay" onClick={() => setSelectedItem(null)}>
       <div className="modal-content" style={{ maxWidth: '650px' }} onClick={e => e.stopPropagation()}>
@@ -65,8 +77,8 @@ export default function MenuItemModal({
               </div>
               <div>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Discount %</span>
-                <span style={{ fontSize: '1.4rem', fontWeight: '800', color: selectedItem.discount_percentage ? '#16a34a' : 'var(--text-muted)' }}>
-                  {selectedItem.discount_percentage ? `${selectedItem.discount_percentage}%` : '0%'}
+                <span style={{ fontSize: '1.4rem', fontWeight: '800', color: discountPercentage > 0 ? '#16a34a' : 'var(--text-muted)' }}>
+                  {discountPercentage > 0 ? `${discountPercentage}%` : '0%'}
                 </span>
               </div>
             </div>
