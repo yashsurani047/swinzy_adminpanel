@@ -11,9 +11,12 @@ import {
   FileCheck,
   Settings,
   LogOut,
-  X, Trash2,
+  X, 
+  Trash2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  ShieldCheck,
+  Building2
 } from 'lucide-react';
 
 export default function Sidebar({
@@ -27,7 +30,9 @@ export default function Sidebar({
   isOpen = false,
   onClose,
   isCollapsed = false,
-  setIsCollapsed
+  setIsCollapsed,
+  currentPartner = null,
+  isSuperAdmin = true
 }) {
   const handleNavClick = (tab) => {
     setActiveTab(tab);
@@ -35,20 +40,118 @@ export default function Sidebar({
     if (onClose) onClose();
   };
 
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'orders', label: 'Orders', icon: ShoppingBag },
-    { id: 'vendors', label: 'Vendors', icon: Store },
-    { id: 'menu', label: 'Menu Items', icon: Utensils },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'subscriptions', label: 'Subscriptions', icon: Calendar },
-    { id: 'reviews', label: 'Reviews', icon: Star },
-    { id: 'cities', label: 'Cities', icon: MapPin },
-    { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount },
-    { id: 'doc_requests', label: 'Document Requests', icon: FileCheck, badge: pendingDocCount },
-    { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount },
-    { id: 'settings', label: 'Settings', icon: Settings },
+  // Define master navigation list with authority requirements
+  const masterNavItems = [
+    { 
+      id: 'dashboard', 
+      label: 'Dashboard', 
+      icon: LayoutDashboard,
+      alwaysShow: true 
+    },
+    // Super Admin Exclusive Tab: City Partners Authority Management
+    { 
+      id: 'city_partners', 
+      label: 'City Partners', 
+      icon: ShieldCheck, 
+      superAdminOnly: true,
+      badgeText: 'SUB-ADMINS'
+    },
+    { 
+      id: 'orders', 
+      label: 'Orders', 
+      icon: ShoppingBag, 
+      permission: 'can_manage_orders' 
+    },
+    { 
+      id: 'vendors', 
+      label: 'Vendors', 
+      icon: Store, 
+      permission: ['can_manage_vendors', 'can_verify_vendors'] 
+    },
+    { 
+      id: 'menu', 
+      label: 'Menu Items', 
+      icon: Utensils, 
+      permission: 'can_manage_menu' 
+    },
+    { 
+      id: 'customers', 
+      label: 'Customers', 
+      icon: Users, 
+      permission: 'can_view_customers' 
+    },
+    { 
+      id: 'subscriptions', 
+      label: 'Subscriptions', 
+      icon: Calendar, 
+      permission: 'can_manage_subscriptions' 
+    },
+    { 
+      id: 'address_requests', 
+      label: 'Address Requests', 
+      icon: MapPin, 
+      badge: pendingAddressCount, 
+      permission: 'can_manage_address_requests' 
+    },
+    { 
+      id: 'doc_requests', 
+      label: 'Document Requests', 
+      icon: FileCheck, 
+      badge: pendingDocCount, 
+      permission: 'can_manage_documents' 
+    },
+    { 
+      id: 'item_deletions', 
+      label: 'Item Deletions', 
+      icon: Trash2, 
+      badge: pendingItemDeletionCount, 
+      permission: 'can_manage_item_deletions' 
+    },
+    { 
+      id: 'cities', 
+      label: 'Cities & Regions', 
+      icon: MapPin, 
+      superAdminOnly: true 
+    },
+    { 
+      id: 'reviews', 
+      label: 'Reviews', 
+      icon: Star,
+      alwaysShow: true 
+    },
+    { 
+      id: 'settings', 
+      label: 'Settings', 
+      icon: Settings,
+      alwaysShow: true 
+    },
   ];
+
+  // Filter nav items based on Super Admin vs City Partner role and granted permissions
+  const navItems = masterNavItems.filter(item => {
+    if (isSuperAdmin && !currentPartner) {
+      return true; // Super Admin sees everything
+    }
+
+    // City Partner Portal Mode
+    if (item.superAdminOnly) {
+      return false; // Hide Super Admin specific settings/management from City Partner
+    }
+
+    if (item.alwaysShow) {
+      return true;
+    }
+
+    // Check granular permissions
+    if (currentPartner && currentPartner.permissions) {
+      if (Array.isArray(item.permission)) {
+        return item.permission.some(perm => currentPartner.permissions.includes(perm));
+      }
+      return currentPartner.permissions.includes(item.permission);
+    }
+
+    return true;
+  });
 
   return (
     <>
@@ -60,7 +163,20 @@ export default function Sidebar({
           <div className="logo-icon-bg">
             <Utensils size={20} />
           </div>
-          {!isCollapsed && <span className="logo-text">TIFFINZY</span>}
+          {!isCollapsed && (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="logo-text">TIFFINZY</span>
+              {currentPartner ? (
+                <span style={{ fontSize: '0.68rem', color: 'var(--primary-color)', fontWeight: '700', letterSpacing: '0.5px' }}>
+                  {currentPartner.city.toUpperCase()} PARTNER
+                </span>
+              ) : (
+                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+                  SUPER ADMIN PORTAL
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Desktop Collapse Toggle Button */}
           {setIsCollapsed && !isOpen && (
@@ -80,6 +196,30 @@ export default function Sidebar({
           )}
         </div>
 
+        {/* City Partner Scope Mini Card inside Sidebar */}
+        {currentPartner && !isCollapsed && (
+          <div style={{
+            margin: '8px 12px 14px',
+            padding: '10px 12px',
+            background: 'rgba(255, 107, 0, 0.08)',
+            border: '1px solid rgba(255, 107, 0, 0.2)',
+            borderRadius: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <Building2 size={18} color="var(--primary-color)" />
+            <div style={{ overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--primary-color)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                📍 {currentPartner.city} Operations
+              </div>
+              <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                {currentPartner.role_title || 'Authorized Partner'}
+              </div>
+            </div>
+          </div>
+        )}
+
         <nav className="sidebar-menu">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -95,6 +235,25 @@ export default function Sidebar({
               >
                 <Icon size={20} />
                 {!isCollapsed && <span>{item.label}</span>}
+                
+                {/* Special highlight badge for City Partners manager */}
+                {item.badgeText && !isCollapsed && (
+                  <span
+                    style={{
+                      marginLeft: 'auto',
+                      backgroundColor: 'rgba(255, 107, 0, 0.15)',
+                      color: 'var(--primary-color)',
+                      borderRadius: '6px',
+                      padding: '2px 6px',
+                      fontSize: '0.62rem',
+                      fontWeight: '800',
+                      letterSpacing: '0.3px'
+                    }}
+                  >
+                    {item.badgeText}
+                  </span>
+                )}
+
                 {item.badge > 0 && (
                   <span
                     style={{

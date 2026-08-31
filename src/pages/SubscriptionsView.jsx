@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { RefreshCw, LayoutGrid, List, Calendar, UserCheck, DollarSign } from 'lucide-react';
+import { RefreshCw, LayoutGrid, List, Calendar, UserCheck } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
 
@@ -124,7 +124,7 @@ export default function SubscriptionsView({
 
         <div className="stat-card">
           <div className="stat-icon-wrapper" style={{ backgroundColor: '#eff6ff', color: '#2563eb' }}>
-            <DollarSign size={24} />
+            <span style={{ fontSize: '1.4rem', fontWeight: '800', lineHeight: 1 }}>₹</span>
           </div>
           <div className="stat-info">
             <span className="stat-title">Subscription Revenue</span>

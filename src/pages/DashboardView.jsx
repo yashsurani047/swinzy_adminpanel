@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  DollarSign,
   TrendingUp,
   ShoppingBag,
   Utensils,
@@ -40,7 +39,7 @@ export default function DashboardView({
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-icon-wrapper" style={{ backgroundColor: 'var(--success-bg)', color: 'var(--success)' }}>
-            <DollarSign size={24} />
+            <span style={{ fontSize: '1.4rem', fontWeight: '800', lineHeight: 1 }}>₹</span>
           </div>
           <div className="stat-info">
             <span className="stat-title">Total Revenue</span>

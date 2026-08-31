@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Users, Phone, Mail, Store, UserCheck, Calendar, Info, DollarSign, ShieldCheck } from 'lucide-react';
+import { X, Users, Phone, Mail, Store, UserCheck, Calendar, Info, ShieldCheck } from 'lucide-react';
 
 export default function SubscriptionDetailModal({ selectedSubscription, setSelectedSubscription }) {
   if (!selectedSubscription) return null;
@@ -85,7 +85,7 @@ export default function SubscriptionDetailModal({ selectedSubscription, setSelec
                   <span>{selectedSubscription.end_date || 'N/A'}</span>
                 </div>
                 <div className="detail-row">
-                  <DollarSign size={16} />
+                  <span style={{ fontSize: '0.95rem', fontWeight: '800', lineHeight: 1 }}>₹</span>
                   <span style={{ fontWeight: '600' }}>Total Amount:</span>
                   <span style={{ fontWeight: '700', color: 'var(--primary-color)' }}>₹{selectedSubscription.total_amount?.toLocaleString('en-IN')}</span>
                 </div>

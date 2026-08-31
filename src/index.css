@@ -1461,3 +1461,35 @@ input:checked+.slider:before {
     display: none;
   }
 }
+
+/* 🏢 City Partner & Authority System Styles */
+.badge-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(98, 0, 238, 0.1);
+  color: var(--primary-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.badge-partner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 107, 0, 0.12);
+  color: #ea580c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.partner-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
