@@ -5,10 +5,16 @@ export const API_BASE = window.location.hostname === 'localhost' || window.locat
 export const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('admin_token');
   const headers = {
-    'Content-Type': 'application/json',
     ...options.headers,
   };
-  if (token) {
+
+  // If sending FormData (file uploads), do NOT set Content-Type header.
+  // The browser will automatically set 'multipart/form-data; boundary=...'
+  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  if (token && !headers['Authorization']) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 

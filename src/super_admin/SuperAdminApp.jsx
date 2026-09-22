@@ -14,6 +14,7 @@ import DashboardView from '../pages/DashboardView';
 import OrdersView from '../pages/OrdersView';
 import VendorsView from '../pages/VendorsView';
 import MenuManagementView from '../pages/MenuManagementView';
+import MasterExtrasView from '../pages/MasterExtrasView';
 import CustomersView from '../pages/CustomersView';
 import SubscriptionsView from '../pages/SubscriptionsView';
 import ReviewsView from '../pages/ReviewsView';
@@ -567,6 +568,12 @@ export default function SuperAdminApp({
                 />
               )}
 
+              {activeTab === 'master_extras' && (
+                <MasterExtrasView
+                  searchQuery={searchQuery}
+                  onToast={showToast}
+                />
+              )}
               {activeTab === 'customers' && (
                 <CustomersView
                   customers={customers}

@@ -4,6 +4,7 @@ import {
   ShoppingBag,
   Store,
   Utensils,
+  Layers,
   Users,
   Calendar,
   Star,
@@ -71,7 +72,8 @@ export default function Sidebar({
     { 
       id: 'menu', 
       label: 'Menu Items', 
-      icon: Utensils, 
+      icon: Utensils,
+  Layers, 
       permission: 'can_manage_menu' 
     },
     { 

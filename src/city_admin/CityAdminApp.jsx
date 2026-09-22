@@ -22,6 +22,7 @@ import SubscriptionsView from '../pages/SubscriptionsView';
 import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
+import MasterExtrasView from '../pages/MasterExtrasView';
 import SettingsView from '../pages/SettingsView';
 
 // Modals
@@ -501,6 +502,13 @@ export default function CityAdminApp() {
                   onRefresh={() => fetchCityData(true)}
                   handleToggleItemVerification={handleToggleItemVerification}
                   setSelectedItem={setSelectedItem}
+                />
+              )}
+
+              {activeTab === 'master_extras' && (
+                <MasterExtrasView
+                  searchQuery={searchQuery}
+                  onToast={showToast}
                 />
               )}
 
