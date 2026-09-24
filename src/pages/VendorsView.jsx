@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { RefreshCw, LayoutGrid, List, Mail, Phone, MapPin } from 'lucide-react';
+import { RefreshCw, LayoutGrid, List, Mail, Phone, MapPin, Store } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
 
@@ -7,7 +7,8 @@ export default function VendorsView({
   vendors = [],
   searchQuery = '',
   onRefresh,
-  setSelectedVendor
+  setSelectedVendor,
+  cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('grid');
   const [selectedState, setSelectedState] = useState('All');
@@ -25,11 +26,18 @@ export default function VendorsView({
 
   const filteredVendors = useMemo(() => {
     return vendors.filter(v => {
+      const q = searchQuery.toLowerCase();
       const matchesSearch = !searchQuery ||
-        (v.name && v.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (v.kitchen_name && v.kitchen_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (v.email && v.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (v.name && v.name.toLowerCase().includes(q)) ||
+        (v.kitchen_name && v.kitchen_name.toLowerCase().includes(q)) ||
+        (v.restaurant_name && v.restaurant_name.toLowerCase().includes(q)) ||
+        (v.email && v.email.toLowerCase().includes(q)) ||
         (v.phone && v.phone.includes(searchQuery));
+
+      if (cityScope) {
+        // In City Admin mode, data is already filtered by cityScope.
+        return matchesSearch;
+      }
 
       const matchesState = selectedState === 'All' || v.state === selectedState;
       const matchesDistrict = selectedDistrict === 'All' || v.district === selectedDistrict;
@@ -38,7 +46,7 @@ export default function VendorsView({
 
       return matchesSearch && matchesState && matchesDistrict && matchesTaluka && matchesCity;
     });
-  }, [vendors, searchQuery, selectedState, selectedDistrict, selectedTaluka, selectedCity]);
+  }, [vendors, searchQuery, selectedState, selectedDistrict, selectedTaluka, selectedCity, cityScope]);
 
   // Reset page number on filter changes
   React.useEffect(() => {
@@ -55,8 +63,12 @@ export default function VendorsView({
     <div>
       <div className="page-header">
         <div className="page-title">
-          <h2>Vendors Management</h2>
-          <p>Verify kitchen profiles, track lifetime earnings, and control live status of kitchen partners.</p>
+          <h2>{cityScope ? `${cityScope} Kitchens Management` : 'Vendors Management'}</h2>
+          <p>
+            {cityScope 
+              ? `Manage local kitchens, live status, and orders exclusively operating within ${cityScope}.`
+              : 'Verify kitchen profiles, track lifetime earnings, and control live status of kitchen partners.'}
+          </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
@@ -110,36 +122,60 @@ export default function VendorsView({
         </div>
       </div>
 
-      <div className="filters-container">
-        <div className="filter-group">
-          <label>State</label>
-          <select value={selectedState} onChange={e => setSelectedState(e.target.value)}>
-            <option value="All">All States</option>
-            {uniqueStates.map(state => <option key={state} value={state}>{state}</option>)}
-          </select>
+      {cityScope ? (
+        <div style={{
+          background: 'rgba(234, 88, 12, 0.08)',
+          border: '1px solid rgba(234, 88, 12, 0.25)',
+          borderRadius: '10px',
+          padding: '10px 16px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          fontSize: '0.86rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapPin size={16} color="#ea580c" />
+            <span style={{ fontWeight: '800', color: '#c2410c' }}>
+              📍 {cityScope} Territory Jurisdiction
+            </span>
+            <span style={{ color: 'var(--text-muted)' }}>
+              • Showing kitchens licensed and delivering in {cityScope} ({filteredVendors.length} kitchens)
+            </span>
+          </div>
         </div>
-        <div className="filter-group">
-          <label>District</label>
-          <select value={selectedDistrict} onChange={e => setSelectedDistrict(e.target.value)}>
-            <option value="All">All Districts</option>
-            {uniqueDistricts.map(dist => <option key={dist} value={dist}>{dist}</option>)}
-          </select>
+      ) : (
+        <div className="filters-container">
+          <div className="filter-group">
+            <label>State</label>
+            <select value={selectedState} onChange={e => setSelectedState(e.target.value)}>
+              <option value="All">All States</option>
+              {uniqueStates.map(state => <option key={state} value={state}>{state}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label>District</label>
+            <select value={selectedDistrict} onChange={e => setSelectedDistrict(e.target.value)}>
+              <option value="All">All Districts</option>
+              {uniqueDistricts.map(dist => <option key={dist} value={dist}>{dist}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label>Taluka</label>
+            <select value={selectedTaluka} onChange={e => setSelectedTaluka(e.target.value)}>
+              <option value="All">All Talukas</option>
+              {uniqueTalukas.map(taluka => <option key={taluka} value={taluka}>{taluka}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label>City</label>
+            <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
+              <option value="All">All Cities</option>
+              {uniqueCities.map(city => <option key={city} value={city}>{city}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="filter-group">
-          <label>Taluka</label>
-          <select value={selectedTaluka} onChange={e => setSelectedTaluka(e.target.value)}>
-            <option value="All">All Talukas</option>
-            {uniqueTalukas.map(taluka => <option key={taluka} value={taluka}>{taluka}</option>)}
-          </select>
-        </div>
-        <div className="filter-group">
-          <label>City</label>
-          <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
-            <option value="All">All Cities</option>
-            {uniqueCities.map(city => <option key={city} value={city}>{city}</option>)}
-          </select>
-        </div>
-      </div>
+      )}
 
       {viewMode === 'list' ? (
         <div className="card-section" style={{ padding: 0 }}>
@@ -212,7 +248,7 @@ export default function VendorsView({
                           gap: '4px',
                           boxShadow: '0 2px 5px rgba(16, 185, 129, 0.25)'
                         }}>
-                          ₹{vendor.total_earnings?.toLocaleString('en-IN') || 0}
+                          ₹{Math.round(vendor.total_earnings || 0).toLocaleString('en-IN')}
                         </span>
                       </td>
                       <td style={{ fontWeight: '700', fontSize: '0.9rem' }}>
@@ -248,87 +284,121 @@ export default function VendorsView({
         </div>
       ) : (
         <div>
-          <div className="card-grid">
-            {paginatedVendors.map(vendor => (
-              <div
-                key={vendor.id}
-                className="vendor-card"
-                onClick={() => setSelectedVendor(vendor)}
-                style={{ borderTop: '4px solid var(--primary-color)' }}
-              >
-                <div className="card-header-main">
-                  {vendor.profile_image ? (
-                    <img
-                      src={vendor.profile_image}
-                      alt={vendor.name}
-                      style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary-light)' }}
-                    />
-                  ) : (
-                    <div className="card-avatar" style={{ width: '56px', height: '56px', fontSize: '1.4rem' }}>
-                      {vendor.name ? vendor.name[0].toUpperCase() : 'V'}
-                    </div>
-                  )}
-                  <div className="card-title-info">
-                    <span style={{ fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase', color: 'var(--primary-color)', background: 'var(--primary-light)', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '4px' }}>
-                      Kitchen Partner
-                    </span>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-main)' }}>
-                      {vendor.kitchen_name || 'Kitchen Partner'}
-                    </h3>
-                    <p style={{ fontWeight: '600', color: 'var(--text-muted)' }}>👤 {vendor.name}</p>
-                  </div>
-                </div>
-
-                <div className="card-details">
-                  <div className="detail-row">
-                    <Mail size={16} />
-                    <span>{vendor.email}</span>
-                  </div>
-                  <div className="detail-row">
-                    <Phone size={16} />
-                    <span>{vendor.phone || 'N/A'}</span>
-                  </div>
-                  <div className="detail-row">
-                    <MapPin size={16} />
-                    <span>{vendor.address || 'Address not listed'}</span>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
-                    <span style={{ fontSize: '0.65rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Earnings</span>
-                    <span style={{ fontSize: '1.1rem', fontWeight: '900' }}>₹{vendor.total_earnings?.toLocaleString('en-IN') || 0}</span>
-                  </div>
-                  <div style={{ background: '#f1f5f9', padding: '8px 12px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Orders / Subs</span>
-                    <span style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--text-main)' }}>{vendor.total_orders || 0} / {vendor.active_subscriptions_count || 0}</span>
-                  </div>
-                </div>
-
-                <div className="card-actions" onClick={e => e.stopPropagation()}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Status</span>
-                    <StatusBadge status={vendor.is_active ? 'active' : 'inactive'} />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Verification</span>
-                    <StatusBadge status={vendor.is_verified ? 'true' : 'false'} text={vendor.is_verified ? 'Verified' : 'Pending'} />
-                  </div>
-                </div>
+          {paginatedVendors.length === 0 ? (
+            <div style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              background: 'var(--bg-card)',
+              borderRadius: '16px',
+              border: '1px dashed var(--border-color)',
+              margin: '10px 0 24px'
+            }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'rgba(234, 88, 12, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 14px'
+              }}>
+                <Store size={28} color="#ea580c" />
               </div>
-            ))}
-          </div>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-main)', fontWeight: '800' }}>
+                No Kitchen Partners in {cityScope || 'this view'}
+              </h3>
+              <p style={{ margin: '8px auto 0', color: 'var(--text-muted)', fontSize: '0.88rem', maxWidth: '460px', lineHeight: '1.5' }}>
+                {cityScope
+                  ? `No kitchen partners have been registered or active in ${cityScope} yet. As local kitchens are added, they will appear here automatically.`
+                  : 'No vendor partners found matching the active search or filters.'}
+              </p>
+            </div>
+          ) : (
+            <div className="card-grid">
+              {paginatedVendors.map(vendor => (
+                <div
+                  key={vendor.id}
+                  className="vendor-card"
+                  onClick={() => setSelectedVendor(vendor)}
+                  style={{ borderTop: '4px solid var(--primary-color)' }}
+                >
+                  <div className="card-header-main">
+                    {vendor.profile_image ? (
+                      <img
+                        src={vendor.profile_image}
+                        alt={vendor.name}
+                        style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary-light)' }}
+                      />
+                    ) : (
+                      <div className="card-avatar" style={{ width: '56px', height: '56px', fontSize: '1.4rem' }}>
+                        {vendor.name ? vendor.name[0].toUpperCase() : 'V'}
+                      </div>
+                    )}
+                    <div className="card-title-info">
+                      <span style={{ fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase', color: 'var(--primary-color)', background: 'var(--primary-light)', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '4px' }}>
+                        Kitchen Partner
+                      </span>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-main)' }}>
+                        {vendor.kitchen_name || 'Kitchen Partner'}
+                      </h3>
+                      <p style={{ fontWeight: '600', color: 'var(--text-muted)' }}>👤 {vendor.name}</p>
+                    </div>
+                  </div>
 
-          <div style={{ marginTop: '20px' }}>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalItems={filteredVendors.length}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
+                  <div className="card-details">
+                    <div className="detail-row">
+                      <Mail size={16} />
+                      <span>{vendor.email}</span>
+                    </div>
+                    <div className="detail-row">
+                      <Phone size={16} />
+                      <span>{vendor.phone || 'N/A'}</span>
+                    </div>
+                    <div className="detail-row">
+                      <MapPin size={16} />
+                      <span>{vendor.address || 'Address not listed'}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
+                      <span style={{ fontSize: '0.65rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Earnings</span>
+                      <span style={{ fontSize: '1.1rem', fontWeight: '900' }}>₹{Math.round(vendor.total_earnings || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style={{ background: '#f1f5f9', padding: '8px 12px', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Orders / Subs</span>
+                      <span style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--text-main)' }}>{vendor.total_orders || 0} / {vendor.active_subscriptions_count || 0}</span>
+                    </div>
+                  </div>
+
+                  <div className="card-actions" onClick={e => e.stopPropagation()}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Status</span>
+                      <StatusBadge status={vendor.is_active ? 'active' : 'inactive'} />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-end' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Verification</span>
+                      <StatusBadge status={vendor.is_verified ? 'true' : 'false'} text={vendor.is_verified ? 'Verified' : 'Pending'} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {filteredVendors.length > pageSize && (
+            <div style={{ marginTop: '20px' }}>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={filteredVendors.length}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

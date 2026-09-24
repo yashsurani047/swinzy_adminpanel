@@ -22,7 +22,6 @@ import SubscriptionsView from '../pages/SubscriptionsView';
 import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
-import MasterExtrasView from '../pages/MasterExtrasView';
 import SettingsView from '../pages/SettingsView';
 
 // Modals
@@ -32,7 +31,7 @@ import OrderDetailModal from '../components/modals/OrderDetailModal';
 import SubscriptionDetailModal from '../components/modals/SubscriptionDetailModal';
 import LogoutModal from '../components/modals/LogoutModal';
 
-export default function CityAdminApp() {
+export default function CityAdminApp({ onSwitchToSuperAdmin }) {
   // City Admin Auth State
   const [currentCityAdmin, setCurrentCityAdmin] = useState(
     () => cityAdminService.getCurrentCityAdminSession()
@@ -156,26 +155,40 @@ export default function CityAdminApp() {
   }, [currentCityAdmin, fetchCityData]);
 
   // STRICT CITY SCOPING: Filter all records by currentCityAdmin.city_name
-  const cityName = currentCityAdmin?.city_name?.toLowerCase();
+  const cityName = currentCityAdmin?.city_name?.trim().toLowerCase();
 
   const cityVendors = useMemo(() => {
     if (!cityName) return [];
     return vendors.filter(v => 
-      (v.city && v.city.toLowerCase() === cityName) ||
-      (v.district && v.district.toLowerCase() === cityName)
+      (v.city && v.city.trim().toLowerCase() === cityName) ||
+      (v.district && v.district.trim().toLowerCase() === cityName) ||
+      (v.address && v.address.toLowerCase().includes(cityName))
     );
   }, [vendors, cityName]);
 
   const cityVendorIds = useMemo(() => {
-    return new Set(cityVendors.map(v => v.id));
+    const ids = new Set();
+    cityVendors.forEach(v => {
+      if (v.id !== undefined && v.id !== null) {
+        ids.add(v.id);
+        ids.add(String(v.id));
+      }
+    });
+    return ids;
   }, [cityVendors]);
 
   const cityOrders = useMemo(() => {
     if (!cityName) return [];
     return orders.filter(o => 
-      (o.delivery_city && o.delivery_city.toLowerCase() === cityName) ||
+      (o.delivery_city && o.delivery_city.trim().toLowerCase() === cityName) ||
+      (o.city && o.city.trim().toLowerCase() === cityName) ||
+      (o.kitchen && cityVendorIds.has(o.kitchen)) ||
+      (o.kitchen && cityVendorIds.has(String(o.kitchen))) ||
       (o.vendor_id && cityVendorIds.has(o.vendor_id)) ||
-      (o.city && o.city.toLowerCase() === cityName)
+      (o.vendor_id && cityVendorIds.has(String(o.vendor_id))) ||
+      (o.vendor && cityVendorIds.has(o.vendor)) ||
+      (o.vendor && cityVendorIds.has(String(o.vendor))) ||
+      (o.delivery_address && o.delivery_address.toLowerCase().includes(cityName))
     );
   }, [orders, cityName, cityVendorIds]);
 
@@ -183,8 +196,11 @@ export default function CityAdminApp() {
     if (!cityName) return [];
     return items.filter(i => 
       (i.vendor_id && cityVendorIds.has(i.vendor_id)) ||
+      (i.vendor_id && cityVendorIds.has(String(i.vendor_id))) ||
       (i.vendor && cityVendorIds.has(i.vendor)) ||
-      (i.city && i.city.toLowerCase() === cityName)
+      (i.vendor && cityVendorIds.has(String(i.vendor))) ||
+      (i.vendor && typeof i.vendor === 'object' && cityVendorIds.has(i.vendor.id)) ||
+      (i.city && i.city.trim().toLowerCase() === cityName)
     );
   }, [items, cityName, cityVendorIds]);
 
@@ -192,8 +208,9 @@ export default function CityAdminApp() {
     if (!cityName) return [];
     return addressRequests.filter(r => 
       (r.vendor_id && cityVendorIds.has(r.vendor_id)) ||
-      (r.city && r.city.toLowerCase() === cityName) ||
-      (r.requested_city && r.requested_city.toLowerCase() === cityName)
+      (r.vendor_id && cityVendorIds.has(String(r.vendor_id))) ||
+      (r.city && r.city.trim().toLowerCase() === cityName) ||
+      (r.requested_city && r.requested_city.trim().toLowerCase() === cityName)
     );
   }, [addressRequests, cityName, cityVendorIds]);
 
@@ -201,36 +218,74 @@ export default function CityAdminApp() {
     if (!cityName) return [];
     return vendorDocuments.filter(d => 
       (d.vendor_id && cityVendorIds.has(d.vendor_id)) ||
-      (d.city && d.city.toLowerCase() === cityName)
+      (d.vendor_id && cityVendorIds.has(String(d.vendor_id))) ||
+      (d.city && d.city.trim().toLowerCase() === cityName)
     );
   }, [vendorDocuments, cityName, cityVendorIds]);
 
   const citySubscriptions = useMemo(() => {
     if (!cityName) return [];
     return subscriptions.filter(s => 
+      (s.kitchen_id && cityVendorIds.has(s.kitchen_id)) ||
+      (s.kitchen_id && cityVendorIds.has(String(s.kitchen_id))) ||
       (s.vendor_id && cityVendorIds.has(s.vendor_id)) ||
-      (s.delivery_city && s.delivery_city.toLowerCase() === cityName)
+      (s.vendor_id && cityVendorIds.has(String(s.vendor_id))) ||
+      (s.delivery_city && s.delivery_city.trim().toLowerCase() === cityName)
     );
   }, [subscriptions, cityName, cityVendorIds]);
 
+  // Identify customers who belong to this city or have ordered from this city's kitchens
+  const cityCustomerUserIds = useMemo(() => {
+    const ids = new Set();
+    cityOrders.forEach(o => {
+      if (o.user) { ids.add(o.user); ids.add(String(o.user)); }
+      if (o.user_id) { ids.add(o.user_id); ids.add(String(o.user_id)); }
+    });
+    citySubscriptions.forEach(s => {
+      if (s.user_id) { ids.add(s.user_id); ids.add(String(s.user_id)); }
+    });
+    return ids;
+  }, [cityOrders, citySubscriptions]);
+
   const cityCustomers = useMemo(() => {
     if (!cityName) return [];
-    return customers.filter(c => 
-      (c.city && c.city.toLowerCase() === cityName) ||
-      (c.delivery_city && c.delivery_city.toLowerCase() === cityName)
-    );
-  }, [customers, cityName]);
+    return customers
+      .filter(c => 
+        cityCustomerUserIds.has(c.id) ||
+        cityCustomerUserIds.has(String(c.id)) ||
+        (c.city && c.city.trim().toLowerCase() === cityName) ||
+        (c.delivery_city && c.delivery_city.trim().toLowerCase() === cityName) ||
+        (c.address && c.address.toLowerCase().includes(cityName))
+      )
+      .map(c => {
+        const userOrders = cityOrders.filter(o => o.user === c.id || o.user_id === c.id || String(o.user) === String(c.id));
+        const userSubs = citySubscriptions.filter(s => s.user_id === c.id || String(s.user_id) === String(c.id));
+        const citySpent = userOrders.reduce((sum, o) => sum + (parseFloat(o.total_amount) || 0), 0);
+        return {
+          ...c,
+          city: currentCityAdmin?.city_name || c.city,
+          total_spent: citySpent > 0 ? citySpent : (c.total_spent || 0),
+          orders_count: userOrders.length > 0 ? userOrders.length : (c.orders_count || 0),
+          subscriptions_count: userSubs.length > 0 ? userSubs.length : (c.subscriptions_count || 0)
+        };
+      });
+  }, [customers, cityName, cityCustomerUserIds, cityOrders, citySubscriptions, currentCityAdmin]);
 
   // Calculate City Specific Stats
   const cityStats = useMemo(() => {
     let revenue = 0;
+    let validOrdersCount = 0;
     cityOrders.forEach(o => {
-      if (o.total_amount) revenue += parseFloat(o.total_amount) || 0;
+      const status = (o.order_status || o.status || '').toLowerCase();
+      if (status !== 'cancelled' && status !== 'rejected' && status !== 'failed') {
+        validOrdersCount++;
+        if (o.total_amount) revenue += parseFloat(o.total_amount) || 0;
+      }
     });
 
     return {
       totalUsers: cityCustomers.length || Math.round(cityOrders.length * 0.8),
-      totalOrders: cityOrders.length,
+      totalOrders: validOrdersCount,
       totalItems: cityItems.length,
       activeVendors: cityVendors.filter(v => v.is_active).length || cityVendors.length,
       totalRevenue: revenue
@@ -413,6 +468,7 @@ export default function CityAdminApp() {
           showToast(`Welcome to ${adminData.city_name} City Admin Portal!`);
         }}
         onGoToRegister={() => setAuthView('register')}
+        onSwitchToSuperAdmin={onSwitchToSuperAdmin}
       />
     );
   }
@@ -483,6 +539,7 @@ export default function CityAdminApp() {
                   onRefresh={() => fetchCityData(true)}
                   handleUpdateOrderStatus={handleUpdateOrderStatus}
                   setSelectedOrder={setSelectedOrder}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -492,6 +549,7 @@ export default function CityAdminApp() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   setSelectedVendor={setSelectedVendor}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -502,13 +560,7 @@ export default function CityAdminApp() {
                   onRefresh={() => fetchCityData(true)}
                   handleToggleItemVerification={handleToggleItemVerification}
                   setSelectedItem={setSelectedItem}
-                />
-              )}
-
-              {activeTab === 'master_extras' && (
-                <MasterExtrasView
-                  searchQuery={searchQuery}
-                  onToast={showToast}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -517,6 +569,7 @@ export default function CityAdminApp() {
                   customers={cityCustomers}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -526,6 +579,7 @@ export default function CityAdminApp() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   setSelectedSubscription={setSelectedSubscription}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -536,6 +590,7 @@ export default function CityAdminApp() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   handleAddressRequestAction={handleAddressRequestAction}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -546,6 +601,7 @@ export default function CityAdminApp() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   handleToggleDocumentVerification={handleToggleDocumentVerification}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -555,6 +611,7 @@ export default function CityAdminApp() {
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   handleItemDeletionAction={handleItemDeletionAction}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 

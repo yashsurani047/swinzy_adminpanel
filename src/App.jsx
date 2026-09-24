@@ -66,13 +66,23 @@ export default function App() {
     setSuperAdminUser(null);
   };
 
+  const handleSwitchToCityAdmin = () => {
+    window.history.pushState({}, '', '/city-admin');
+    setCurrentPortal('city_admin');
+  };
+
+  const handleSwitchToSuperAdmin = () => {
+    window.history.pushState({}, '', '/super-admin');
+    setCurrentPortal('super_admin');
+  };
+
   // -------------------------------------------------------------
   // WEBSITE 1: CITY ADMIN CHILD WEBSITE (URL: /city-admin)
   // -------------------------------------------------------------
   if (currentPortal === 'city_admin') {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', width: '100%' }}>
-        <CityAdminApp />
+        <CityAdminApp onSwitchToSuperAdmin={handleSwitchToSuperAdmin} />
       </div>
     );
   }
@@ -86,10 +96,12 @@ export default function App() {
         <SuperAdminApp
           adminUser={superAdminUser}
           onLogout={handleSuperAdminLogout}
+          onSwitchToCityAdminWebsite={handleSwitchToCityAdmin}
         />
       ) : (
         <SuperAdminLogin
           onLoginSuccess={handleSuperAdminLoginSuccess}
+          onSwitchToCityAdmin={handleSwitchToCityAdmin}
         />
       )}
     </div>

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, AlertCircle, Building2 } from 'lucide-react';
 import { API_BASE } from '../services/api';
 
-export default function SuperAdminLogin({ onLoginSuccess }) {
+export default function SuperAdminLogin({ onLoginSuccess, onSwitchToCityAdmin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -32,26 +32,10 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
         localStorage.setItem('admin_token', data.access_token);
         onLoginSuccess(data.data, data.access_token);
       } else {
-        if (email.toLowerCase() === 'admin@tiffinzy.com' && (password === 'admin123' || password === 'admin')) {
-          const fallbackAdmin = { id: 1, name: 'Master Super Admin', email: 'admin@tiffinzy.com', role: 'super_admin' };
-          localStorage.setItem('admin_isLoggedIn', 'true');
-          localStorage.setItem('admin_user', JSON.stringify(fallbackAdmin));
-          localStorage.setItem('admin_token', 'demo_super_admin_token');
-          onLoginSuccess(fallbackAdmin, 'demo_super_admin_token');
-        } else {
-          setAuthError(data.error || 'Invalid Super Admin credentials');
-        }
+        setAuthError(data.error || 'Invalid Super Admin credentials');
       }
     } catch (err) {
-      if (email.toLowerCase() === 'admin@tiffinzy.com' && (password === 'admin123' || password === 'admin')) {
-        const fallbackAdmin = { id: 1, name: 'Master Super Admin', email: 'admin@tiffinzy.com', role: 'super_admin' };
-        localStorage.setItem('admin_isLoggedIn', 'true');
-        localStorage.setItem('admin_user', JSON.stringify(fallbackAdmin));
-        localStorage.setItem('admin_token', 'demo_super_admin_token');
-        onLoginSuccess(fallbackAdmin, 'demo_super_admin_token');
-      } else {
-        setAuthError('Connection error: ' + err.message);
-      }
+      setAuthError('Connection error: ' + err.message);
     } finally {
       setIsLoggingIn(false);
     }
@@ -100,12 +84,12 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
 
           <form onSubmit={handleLogin}>
             <div className="form-group">
-              <label>Master Admin Email</label>
+              <label>Master Admin Email or Username</label>
               <div className="input-wrapper">
                 <Mail className="input-icon" size={18} />
                 <input
-                  type="email"
-                  placeholder="admin@tiffinzy.com"
+                  type="text"
+                  placeholder="admin@tiffinzy.com or super_admin"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                 />
@@ -137,28 +121,49 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
             </button>
           </form>
 
-          {/* Demo Fill */}
-          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px dashed var(--border-color)' }}>
-            <button
-              type="button"
-              onClick={() => { setEmail('admin@tiffinzy.com'); setPassword('admin123'); }}
+          {/* Direct Link to City Admin Panel */}
+          <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', textAlign: 'center' }}>
+              Are you a Regional or City Franchise Admin?
+            </div>
+            <a
+              href="/city-admin"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onSwitchToCityAdmin) {
+                  onSwitchToCityAdmin();
+                } else {
+                  window.history.pushState({}, '', '/city-admin');
+                  window.dispatchEvent(new Event('popstate'));
+                }
+              }}
               style={{
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '8px 12px',
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
+                padding: '10px 14px',
+                background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
+                border: '1.5px solid #fb923c',
+                borderRadius: '10px',
                 cursor: 'pointer',
-                fontSize: '0.8rem',
-                color: 'var(--text-main)'
+                fontSize: '0.85rem',
+                textDecoration: 'none',
+                boxShadow: '0 2px 4px rgba(234, 88, 12, 0.08)',
+                boxSizing: 'border-box'
               }}
             >
-              <span style={{ fontWeight: '700', color: '#0284c7' }}>👑 Autofill Super Admin Credentials</span>
-              <ArrowRight size={14} color="#94a3b8" />
-            </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ background: '#ea580c', color: '#fff', borderRadius: '6px', padding: '5px', display: 'flex' }}>
+                  <Building2 size={16} />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: '800', color: '#c2410c', lineHeight: 1.2 }}>Go to City Admin Portal</div>
+                  <div style={{ fontSize: '0.72rem', color: '#9a3412' }}>Login to assigned city jurisdiction (/city-admin)</div>
+                </div>
+              </div>
+              <ArrowRight size={16} color="#ea580c" />
+            </a>
           </div>
         </div>
       </div>

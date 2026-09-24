@@ -8,9 +8,11 @@ export default function OrdersView({
   searchQuery = '',
   onRefresh,
   handleUpdateOrderStatus,
-  setSelectedOrder
+  setSelectedOrder,
+  cityScope = null
 }) {
   const [selectedOrderCity, setSelectedOrderCity] = useState('All');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -20,20 +22,28 @@ export default function OrdersView({
 
   const filteredOrders = useMemo(() => {
     return orders.filter(o => {
+      const q = searchQuery.toLowerCase();
       const matchesSearch = !searchQuery ||
         o.id.toString().includes(searchQuery) ||
-        (o.user_name && o.user_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (o.delivery_address && o.delivery_address.toLowerCase().includes(searchQuery.toLowerCase()));
+        (o.user_name && o.user_name.toLowerCase().includes(q)) ||
+        (o.delivery_address && o.delivery_address.toLowerCase().includes(q)) ||
+        (o.kitchen_name && o.kitchen_name.toLowerCase().includes(q));
+
+      const matchesStatus = selectedStatusFilter === 'All' || o.order_status === selectedStatusFilter;
+
+      if (cityScope) {
+        return matchesSearch && matchesStatus;
+      }
 
       const matchesCity = selectedOrderCity === 'All' || o.delivery_city === selectedOrderCity;
-      return matchesSearch && matchesCity;
+      return matchesSearch && matchesCity && matchesStatus;
     });
-  }, [orders, searchQuery, selectedOrderCity]);
+  }, [orders, searchQuery, selectedOrderCity, selectedStatusFilter, cityScope]);
 
   // Reset pagination on filter change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [selectedOrderCity, searchQuery, pageSize]);
+  }, [selectedOrderCity, selectedStatusFilter, searchQuery, pageSize]);
 
   const totalPages = Math.ceil(filteredOrders.length / pageSize) || 1;
   const paginatedOrders = useMemo(() => {
@@ -45,8 +55,12 @@ export default function OrdersView({
     <div>
       <div className="page-header">
         <div className="page-title">
-          <h2>All Platform Orders</h2>
-          <p>View, update order logs, and manage dispatch/delivery workflow.</p>
+          <h2>{cityScope ? `${cityScope} Orders Workflow` : 'All Platform Orders'}</h2>
+          <p>
+            {cityScope 
+              ? `Real-time incoming orders, dispatch schedules, and delivery logs for ${cityScope}.`
+              : 'View, update order logs, and manage dispatch/delivery workflow across all territories.'}
+          </p>
         </div>
         <button className="btn-refresh" onClick={onRefresh}>
           <RefreshCw size={16} />
@@ -55,13 +69,32 @@ export default function OrdersView({
       </div>
 
       <div className="filters-container">
-        <div className="filter-group" style={{ maxWidth: '250px' }}>
-          <label>City Wise Filter</label>
-          <select value={selectedOrderCity} onChange={e => setSelectedOrderCity(e.target.value)}>
-            <option value="All">All Cities</option>
-            {uniqueOrderCities.map(city => (
-              <option key={city} value={city}>{city}</option>
-            ))}
+        {cityScope ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 0', fontSize: '0.85rem' }}>
+            <span style={{ fontWeight: '800', color: '#ea580c' }}>📍 Scoped to: {cityScope}</span>
+            <span style={{ color: 'var(--text-muted)' }}>({filteredOrders.length} orders found)</span>
+          </div>
+        ) : (
+          <div className="filter-group" style={{ maxWidth: '250px' }}>
+            <label>City Wise Filter</label>
+            <select value={selectedOrderCity} onChange={e => setSelectedOrderCity(e.target.value)}>
+              <option value="All">All Cities</option>
+              {uniqueOrderCities.map(city => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="filter-group" style={{ maxWidth: '220px' }}>
+          <label>Status Filter</label>
+          <select value={selectedStatusFilter} onChange={e => setSelectedStatusFilter(e.target.value)}>
+            <option value="All">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="out_for_delivery">Out for Delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
           </select>
         </div>
       </div>

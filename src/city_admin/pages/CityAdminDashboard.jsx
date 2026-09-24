@@ -8,6 +8,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import StatusBadge from '../../components/ui/StatusBadge';
+import RevenueAnalyticsChart from '../../components/dashboard/RevenueAnalyticsChart';
 
 export default function CityAdminDashboard({
   currentCityAdmin,
@@ -145,6 +146,14 @@ export default function CityAdminDashboard({
           </div>
         </div>
       </div>
+
+      {/* 📈 City Revenue & Orders Interactive Analytics Chart */}
+      <RevenueAnalyticsChart
+        orders={orders}
+        stats={stats}
+        title={`${currentCityAdmin?.city_name || 'City'} Revenue & Order Analytics`}
+        subtitle={`Real-time localized revenue & customer order frequency for ${currentCityAdmin?.city_name || 'Jurisdiction'}`}
+      />
 
       {/* Two Columns: Recent City Orders & City Address Requests */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '20px' }}>

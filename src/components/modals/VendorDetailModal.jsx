@@ -47,7 +47,7 @@ export default function VendorDetailModal({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', padding: '12px 0' }}>
                 <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
                   <span style={{ fontSize: '0.75rem', opacity: 0.9, fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Total Earnings</span>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginTop: '4px' }}>₹{selectedVendor.total_earnings?.toLocaleString('en-IN') || 0}</h3>
+                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginTop: '4px' }}>₹{Math.round(selectedVendor.total_earnings || 0).toLocaleString('en-IN')}</h3>
                 </div>
                 <div style={{ background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
                   <span style={{ fontSize: '0.75rem', opacity: 0.9, fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Wallet Balance</span>

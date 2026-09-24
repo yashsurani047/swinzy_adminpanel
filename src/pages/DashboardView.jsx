@@ -10,6 +10,7 @@ import {
   X
 } from 'lucide-react';
 import StatusBadge from '../components/ui/StatusBadge';
+import RevenueAnalyticsChart from '../components/dashboard/RevenueAnalyticsChart';
 
 export default function DashboardView({
   adminUser,
@@ -127,6 +128,14 @@ export default function DashboardView({
           </div>
         </div>
       </div>
+
+      {/* 📈 Revenue & Orders Interactive Analytics Chart */}
+      <RevenueAnalyticsChart
+        orders={orders}
+        stats={stats}
+        title="Revenue & Order Analytics"
+        subtitle="Real-time financial performance across Today, Week, Month, and Year"
+      />
 
       {/* Address Requests Widget */}
       <div style={{

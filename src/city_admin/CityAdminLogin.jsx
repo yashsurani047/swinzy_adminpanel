@@ -1,28 +1,29 @@
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, Building2, ArrowRight, AlertCircle, UserPlus, UserCheck } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, Building2, ArrowRight, AlertCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { cityAdminService } from '../services/cityAdminService';
 
 export default function CityAdminLogin({
   onLoginSuccess,
-  onGoToRegister
+  onGoToRegister: _onGoToRegister,
+  onSwitchToSuperAdmin
 }) {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
-      setAuthError('Please fill in both email and password.');
+    if (!identifier || !password) {
+      setAuthError('Please enter your City Admin username or email, and password.');
       return;
     }
     setIsLoggingIn(true);
     setAuthError('');
 
-    setTimeout(() => {
-      const result = cityAdminService.authenticateCityAdmin(email, password);
+    try {
+      const result = await cityAdminService.authenticateCityAdmin(identifier, password);
       if (result.success) {
         const adminData = result.cityAdmin;
         cityAdminService.setCurrentCityAdminSession(adminData);
@@ -30,8 +31,11 @@ export default function CityAdminLogin({
       } else {
         setAuthError(result.error);
       }
+    } catch (_err) {
+      setAuthError('An unexpected error occurred during login. Please try again.');
+    } finally {
       setIsLoggingIn(false);
-    }, 300);
+    }
   };
 
   return (
@@ -43,32 +47,25 @@ export default function CityAdminLogin({
         </div>
         <h1>TIFFINZY CITY ADMIN</h1>
         <p style={{ fontSize: '1.05rem', lineHeight: '1.6', opacity: 0.95, maxWidth: '460px' }}>
-          Dedicated Administrative Website. Once approved by Super Admin, City Admins log in here to manage all local kitchens, deliveries, and subscriptions exclusively for their assigned city.
+          Dedicated Administrative Website. City Admins log in here using credentials assigned exclusively by the Super Admin to oversee operations, kitchens, and deliveries strictly within their designated city.
         </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '28px' }}>
-          <button
-            type="button"
-            onClick={onGoToRegister}
-            style={{
-              background: '#ffffff',
-              color: '#ea580c',
-              border: 'none',
-              borderRadius: '10px',
-              padding: '10px 18px',
-              fontSize: '0.85rem',
-              fontWeight: '800',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-            }}
-          >
-            <UserPlus size={16} />
-            <span>Apply to Become a City Admin</span>
-          </button>
+        <div style={{
+          marginTop: '32px',
+          background: 'rgba(255, 255, 255, 0.12)',
+          backdropFilter: 'blur(12px)',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          maxWidth: '440px',
+          border: '1px solid rgba(255, 255, 255, 0.2)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', fontSize: '0.9rem', marginBottom: '6px' }}>
+            <ShieldCheck size={18} />
+            <span>Assigned by Super Admin</span>
+          </div>
+          <p style={{ fontSize: '0.82rem', opacity: 0.9, lineHeight: '1.5', margin: 0 }}>
+            City Admins cannot self-register. City jurisdiction, username, and password credentials must be assigned and authorized through the Super Admin Headquarters.
+          </p>
         </div>
       </div>
 
@@ -84,12 +81,12 @@ export default function CityAdminLogin({
               borderRadius: '6px',
               textTransform: 'uppercase'
             }}>
-              City Jurisdiction Login
+              Authorized City Access
             </span>
           </div>
           <h2>City Admin Login</h2>
           <p style={{ marginBottom: '20px', fontSize: '0.88rem' }}>
-            Enter your approved credentials stored in the City Admin table
+            Enter your city username or email and assigned password
           </p>
 
           {authError && (
@@ -109,25 +106,21 @@ export default function CityAdminLogin({
               <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
                 <span>{authError}</span>
-                {authError.includes('Under Review') && (
-                  <div style={{ marginTop: '6px', fontSize: '0.78rem', color: '#991b1b' }}>
-                    💡 Tip: Super Admin must approve your request before you can log in.
-                  </div>
-                )}
               </div>
             </div>
           )}
 
           <form onSubmit={handleLogin}>
             <div className="form-group">
-              <label>City Admin Email</label>
+              <label>City Admin Username or Email</label>
               <div className="input-wrapper">
-                <Mail className="input-icon" size={18} />
+                <User className="input-icon" size={18} />
                 <input
-                  type="email"
-                  placeholder="surat.admin@tiffinzy.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  type="text"
+                  placeholder="e.g. rajkot_admin, surat_admin"
+                  value={identifier}
+                  onChange={e => setIdentifier(e.target.value)}
+                  autoComplete="username"
                 />
               </div>
             </div>
@@ -141,6 +134,7 @@ export default function CityAdminLogin({
                   placeholder="••••••••"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
@@ -153,43 +147,53 @@ export default function CityAdminLogin({
             </div>
 
             <button type="submit" className="btn-primary" disabled={isLoggingIn} style={{ width: '100%', height: '44px', marginTop: '6px', background: '#ea580c' }}>
-              {isLoggingIn ? 'Verifying City Admin Table...' : 'Sign In to City Admin Portal'}
+              {isLoggingIn ? 'Authenticating...' : 'Sign In to City Portal'}
             </button>
           </form>
 
-          {/* Quick Autofill Assistant */}
-          <div style={{ marginTop: '20px', paddingTop: '14px', borderTop: '1px dashed var(--border-color)' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <UserCheck size={14} /> Quick Demo Logins:
+          {/* Direct Link to Super Admin Panel */}
+          <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-color)' }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', textAlign: 'center' }}>
+              Are you the Master Platform Administrator?
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => { setEmail('surat.admin@tiffinzy.com'); setPassword('password123'); setAuthError(''); }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem' }}
-              >
-                <span style={{ fontWeight: '700', color: '#ea580c' }}>📍 Surat Admin (Approved • Live Access)</span>
-                <ArrowRight size={13} color="#ea580c" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => { setEmail('ahmedabad.admin@tiffinzy.com'); setPassword('password123'); setAuthError(''); }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem' }}
-              >
-                <span style={{ fontWeight: '700', color: '#16a34a' }}>📍 Ahmedabad Admin (Approved • Live Access)</span>
-                <ArrowRight size={13} color="#16a34a" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => { setEmail('vadodara.admin@tiffinzy.com'); setPassword('password123'); setAuthError(''); }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '6px', cursor: 'pointer', fontSize: '0.78rem' }}
-              >
-                <span style={{ fontWeight: '700', color: '#d97706' }}>⏳ Vadodara Applicant (Pending Super Admin Approval)</span>
-                <ArrowRight size={13} color="#d97706" />
-              </button>
-            </div>
+            <a
+              href="/super-admin"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onSwitchToSuperAdmin) {
+                  onSwitchToSuperAdmin();
+                } else {
+                  window.history.pushState({}, '', '/super-admin');
+                  window.dispatchEvent(new Event('popstate'));
+                }
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 14px',
+                background: 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)',
+                border: '1.5px solid #818cf8',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                fontSize: '0.85rem',
+                textDecoration: 'none',
+                boxShadow: '0 2px 4px rgba(79, 70, 229, 0.08)',
+                boxSizing: 'border-box'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ background: '#4f46e5', color: '#fff', borderRadius: '6px', padding: '5px', display: 'flex' }}>
+                  <ShieldCheck size={16} />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: '800', color: '#4338ca', lineHeight: 1.2 }}>Go to Super Admin HQ</div>
+                  <div style={{ fontSize: '0.72rem', color: '#3730a3' }}>Master platform headquarters (/super-admin)</div>
+                </div>
+              </div>
+              <ArrowRight size={16} color="#4f46e5" />
+            </a>
           </div>
         </div>
       </div>

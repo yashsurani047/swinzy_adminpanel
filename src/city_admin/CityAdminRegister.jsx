@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  Building2, 
-  User, 
-  Mail, 
-  Phone, 
-  Lock, 
-  Briefcase, 
-  Truck, 
-  CheckCircle2, 
+import {
+  Building2,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Briefcase,
+  Truck,
+  CheckCircle2,
   ArrowLeft,
   Send
 } from 'lucide-react';
@@ -23,26 +23,30 @@ export default function CityAdminRegister({ onBackToLogin, onRequestSubmitted })
   const [experience, setExperience] = useState('');
   const [capacity, setCapacity] = useState('');
   const [motivation, setMotivation] = useState('');
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState(null);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name || !email || !cityName) {
-      setFormError('Please fill in all required fields.');
+    if (!name || !email || !cityName || !password) {
+      setFormError('Please fill in all required fields including a secure password.');
+      return;
+    }
+    if (password.length < 6) {
+      setFormError('Password must be at least 6 characters long for security.');
       return;
     }
     setIsSubmitting(true);
     setFormError('');
 
     try {
-      const record = cityAdminService.submitCityAdminRequest({
+      const record = await cityAdminService.submitCityAdminRequest({
         name,
         email,
         phone,
-        password: password || 'password123',
+        password: password,
         city_name: cityName,
         district: district || cityName,
         experience,

@@ -14,8 +14,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Building2,
-  Layers
+  Building2
 } from 'lucide-react';
 
 export default function CityAdminSidebar({
@@ -43,7 +42,6 @@ export default function CityAdminSidebar({
     { id: 'orders', label: 'City Orders', icon: ShoppingBag, permission: 'can_manage_orders' },
     { id: 'vendors', label: 'City Kitchens', icon: Store, permission: 'can_manage_vendors' },
     { id: 'menu', label: 'Menu Dishes', icon: Utensils, permission: 'can_manage_menu' },
-    { id: 'master_extras', label: 'Add Extras Items', icon: Layers },
     { id: 'customers', label: 'City Customers', icon: Users, permission: 'can_view_customers' },
     { id: 'subscriptions', label: 'Meal Subscriptions', icon: Calendar, permission: 'can_manage_subscriptions' },
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount, permission: 'can_manage_address_requests' },
@@ -133,7 +131,7 @@ export default function CityAdminSidebar({
               >
                 <Icon size={19} />
                 {!isCollapsed && <span>{item.label}</span>}
-                
+
                 {item.badge > 0 && (
                   <span
                     style={{

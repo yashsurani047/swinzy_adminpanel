@@ -8,7 +8,8 @@ export default function MenuManagementView({
   searchQuery = '',
   onRefresh,
   handleToggleItemVerification,
-  setSelectedItem
+  setSelectedItem,
+  cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('grid');
   const [currentPage, setCurrentPage] = useState(1);
@@ -37,8 +38,12 @@ export default function MenuManagementView({
     <div>
       <div className="page-header">
         <div className="page-title">
-          <h2>Menu Items Catalog</h2>
-          <p>Verify menu listings, edit ingredients, and approve kitchen items.</p>
+          <h2>{cityScope ? `${cityScope} Menu Catalog` : 'Menu Items Catalog'}</h2>
+          <p>
+            {cityScope 
+              ? `Manage and verify food dish listings from approved kitchens operating in ${cityScope}.`
+              : 'Verify menu listings, edit ingredients, and approve kitchen items across all partners.'}
+          </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
@@ -229,80 +234,114 @@ export default function MenuManagementView({
         </div>
       ) : (
         <div>
-          <div className="card-grid">
-            {paginatedItems.map(item => {
-              const title = item.item_name || item.name || 'Unnamed Item';
-              const cats = item.category || (Array.isArray(item.dietary_categories) && item.dietary_categories.length > 0 ? item.dietary_categories.join(', ') : item.meal_type || 'General');
-              return (
-                <div
-                  key={item.id}
-                  className="menu-card"
-                  onClick={() => setSelectedItem(item)}
-                >
-                  <div className="menu-image-container">
-                    {item.photos && item.photos.length > 0 ? (
-                      <img
-                        src={item.photos[0]}
-                        alt={title}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      <div className="menu-image-placeholder">
-                        <Utensils size={32} color="var(--text-muted)" />
-                        <span>Image not uploaded</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ marginBottom: '16px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                      <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.1rem', fontWeight: '800' }}>{title}</h3>
-                      <span style={{ fontSize: '0.75rem', background: 'var(--primary-light)', color: 'var(--primary-color)', padding: '2px 8px', borderRadius: '4px', fontWeight: '700', textTransform: 'capitalize' }}>
-                        {item.meal_type || 'Meal'}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--primary-color)', fontWeight: '700', marginBottom: '2px' }}>
-                      🍳 {item.restaurant_name || 'Kitchen Partner'}
-                    </p>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      Categories: {cats}
-                    </p>
-                  </div>
-
-                  <div className="card-actions" onClick={e => e.stopPropagation()}>
-                    <div>
-                      <span className="menu-price">₹{item.price}</span>
-                      {item.discount_price && (
-                        <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: '700', marginLeft: '6px' }}>
-                          (₹{item.discount_price})
-                        </span>
+          {paginatedItems.length === 0 ? (
+            <div style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              background: 'var(--bg-card)',
+              borderRadius: '16px',
+              border: '1px dashed var(--border-color)',
+              margin: '10px 0 24px'
+            }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'rgba(234, 88, 12, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 14px'
+              }}>
+                <Utensils size={28} color="#ea580c" />
+              </div>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-main)', fontWeight: '800' }}>
+                No Menu Items in {cityScope || 'this view'}
+              </h3>
+              <p style={{ margin: '8px auto 0', color: 'var(--text-muted)', fontSize: '0.88rem', maxWidth: '440px', lineHeight: '1.5' }}>
+                {cityScope
+                  ? `No dishes have been cataloged from kitchens in ${cityScope} yet.`
+                  : 'No menu items found matching the current search query.'}
+              </p>
+            </div>
+          ) : (
+            <div className="card-grid">
+              {paginatedItems.map(item => {
+                const title = item.item_name || item.name || 'Unnamed Item';
+                const cats = item.category || (Array.isArray(item.dietary_categories) && item.dietary_categories.length > 0 ? item.dietary_categories.join(', ') : item.meal_type || 'General');
+                return (
+                  <div
+                    key={item.id}
+                    className="menu-card"
+                    onClick={() => setSelectedItem(item)}
+                  >
+                    <div className="menu-image-container">
+                      {item.photos && item.photos.length > 0 ? (
+                        <img
+                          src={item.photos[0]}
+                          alt={title}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <div className="menu-image-placeholder">
+                          <Utensils size={32} color="var(--text-muted)" />
+                          <span>Image not uploaded</span>
+                        </div>
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Approved</span>
-                      <input
-                        type="checkbox"
-                        checked={item.is_verified || false}
-                        onChange={() => handleToggleItemVerification(item.id, item.is_verified)}
-                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                      />
+
+                    <div style={{ marginBottom: '16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                        <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.1rem', fontWeight: '800' }}>{title}</h3>
+                        <span style={{ fontSize: '0.75rem', background: 'var(--primary-light)', color: 'var(--primary-color)', padding: '2px 8px', borderRadius: '4px', fontWeight: '700', textTransform: 'capitalize' }}>
+                          {item.meal_type || 'Meal'}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--primary-color)', fontWeight: '700', marginBottom: '2px' }}>
+                        🍳 {item.restaurant_name || 'Kitchen Partner'}
+                      </p>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                        Categories: {cats}
+                      </p>
+                    </div>
+
+                    <div className="card-actions" onClick={e => e.stopPropagation()}>
+                      <div>
+                        <span className="menu-price">₹{item.price}</span>
+                        {item.discount_price && (
+                          <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: '700', marginLeft: '6px' }}>
+                            (₹{item.discount_price})
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Approved</span>
+                        <input
+                          type="checkbox"
+                          checked={item.is_verified || false}
+                          onChange={() => handleToggleItemVerification(item.id, item.is_verified)}
+                          style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
-          <div style={{ marginTop: '20px' }}>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalItems={filteredItems.length}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
+          {filteredItems.length > pageSize && (
+            <div style={{ marginTop: '20px' }}>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={filteredItems.length}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

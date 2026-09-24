@@ -7,7 +7,8 @@ export default function SubscriptionsView({
   subscriptions = [],
   searchQuery = '',
   onRefresh,
-  setSelectedSubscription
+  setSelectedSubscription,
+  cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('list');
   const [subStatusFilter, setSubStatusFilter] = useState('all');
@@ -43,8 +44,12 @@ export default function SubscriptionsView({
     <div>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '24px' }}>
         <div className="page-title" style={{ flex: '1 1 260px' }}>
-          <h2>Consumer Subscriptions</h2>
-          <p>View all consumer meal plans, consumer & kitchen photos, duration, and subscription earnings.</p>
+          <h2>{cityScope ? `${cityScope} Meal Subscriptions` : 'Consumer Subscriptions'}</h2>
+          <p>
+            {cityScope
+              ? `Track active, paused, and upcoming daily meal plans for consumers in ${cityScope}.`
+              : 'View all consumer meal plans, consumer & kitchen photos, duration, and subscription earnings.'}
+          </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
@@ -273,44 +278,78 @@ export default function SubscriptionsView({
         </div>
       ) : (
         <div>
-          <div className="card-grid">
-            {paginatedSubscriptions.map(sub => (
-              <div key={sub.id} className="vendor-card" onClick={() => setSelectedSubscription(sub)} style={{ cursor: 'pointer' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ fontWeight: '800', color: 'var(--primary-color)' }}>#{sub.id}</span>
-                  <StatusBadge status={sub.status} />
-                </div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '4px' }}>{sub.item_name}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '12px' }}>Consumer: {sub.user_name}</p>
-
-                <div className="card-details" style={{ fontSize: '0.85rem' }}>
-                  <div className="detail-row">
-                    <span>Kitchen:</span>
-                    <span style={{ fontWeight: '600' }}>{sub.kitchen_name}</span>
-                  </div>
-                  <div className="detail-row">
-                    <span>Duration:</span>
-                    <span>{sub.total_days || sub.total_meals} Days</span>
-                  </div>
-                  <div className="detail-row">
-                    <span>Amount:</span>
-                    <span style={{ fontWeight: '800', color: 'var(--primary-color)' }}>₹{sub.total_amount?.toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
+          {paginatedSubscriptions.length === 0 ? (
+            <div style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              background: 'var(--bg-card)',
+              borderRadius: '16px',
+              border: '1px dashed var(--border-color)',
+              margin: '10px 0 24px'
+            }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'rgba(234, 88, 12, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 14px'
+              }}>
+                <Calendar size={28} color="#ea580c" />
               </div>
-            ))}
-          </div>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-main)', fontWeight: '800' }}>
+                No Subscriptions in {cityScope || 'this view'}
+              </h3>
+              <p style={{ margin: '8px auto 0', color: 'var(--text-muted)', fontSize: '0.88rem', maxWidth: '440px', lineHeight: '1.5' }}>
+                {cityScope
+                  ? `No consumers currently have active meal plan subscriptions in ${cityScope}.`
+                  : 'No subscription records match your filter criteria.'}
+              </p>
+            </div>
+          ) : (
+            <div className="card-grid">
+              {paginatedSubscriptions.map(sub => (
+                <div key={sub.id} className="vendor-card" onClick={() => setSelectedSubscription(sub)} style={{ cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <span style={{ fontWeight: '800', color: 'var(--primary-color)' }}>#{sub.id}</span>
+                    <StatusBadge status={sub.status} />
+                  </div>
+                  <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '4px' }}>{sub.item_name}</h3>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '12px' }}>Consumer: {sub.user_name}</p>
 
-          <div style={{ marginTop: '20px' }}>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalItems={filteredSubscriptions.length}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
+                  <div className="card-details" style={{ fontSize: '0.85rem' }}>
+                    <div className="detail-row">
+                      <span>Kitchen:</span>
+                      <span style={{ fontWeight: '600' }}>{sub.kitchen_name}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span>Duration:</span>
+                      <span>{sub.total_days || sub.total_meals} Days</span>
+                    </div>
+                    <div className="detail-row">
+                      <span>Amount:</span>
+                      <span style={{ fontWeight: '800', color: 'var(--primary-color)' }}>₹{sub.total_amount?.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {filteredSubscriptions.length > pageSize && (
+            <div style={{ marginTop: '20px' }}>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={filteredSubscriptions.length}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

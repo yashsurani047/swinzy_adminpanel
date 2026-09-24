@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { RefreshCw, LayoutGrid, List, Phone } from 'lucide-react';
+import { RefreshCw, LayoutGrid, List, Phone, Users } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 
 export default function CustomersView({
   customers = [],
   searchQuery = '',
-  onRefresh
+  onRefresh,
+  cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('list');
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,8 +36,12 @@ export default function CustomersView({
     <div>
       <div className="page-header">
         <div className="page-title">
-          <h2>Customer Management</h2>
-          <p>View registered clients, customer photos, contact channels, and spending analytics.</p>
+          <h2>{cityScope ? `${cityScope} Active Customers` : 'Customer Management'}</h2>
+          <p>
+            {cityScope
+              ? `View consumer accounts, spending history, and orders placed in ${cityScope}.`
+              : 'View registered clients, customer photos, contact channels, and spending analytics.'}
+          </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
@@ -165,60 +170,94 @@ export default function CustomersView({
         </div>
       ) : (
         <div>
-          <div className="card-grid">
-            {paginatedCustomers.map(customer => (
-              <div key={customer.id} className="customer-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="card-header-main" style={{ marginBottom: '0' }}>
-                  {customer.profile_image ? (
-                    <img
-                      src={customer.profile_image}
-                      alt={customer.name}
-                      style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #bbf7d0' }}
-                    />
-                  ) : (
-                    <div className="card-avatar">
-                      {customer.name ? customer.name[0].toUpperCase() : 'C'}
-                    </div>
-                  )}
-                  <div className="card-title-info">
-                    <h3>{customer.name || 'Anonymous User'}</h3>
-                    <p>{customer.email || 'No email registered'}</p>
-                  </div>
-                </div>
-                <div className="card-details" style={{ fontSize: '0.85rem' }}>
-                  <div className="detail-row">
-                    <Phone size={14} />
-                    <span>{customer.phone || 'N/A'}</span>
-                  </div>
-                </div>
-                <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '8px 10px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '0.65rem', color: '#166534', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Spent</span>
-                    <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#15803d' }}>₹{customer.total_spent?.toLocaleString('en-IN') || 0}</span>
-                  </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '8px 10px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Orders</span>
-                    <span style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-main)' }}>{customer.orders_count || 0}</span>
-                  </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '8px 10px', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Active Subs</span>
-                    <span style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-main)' }}>{customer.subscriptions_count || 0}</span>
-                  </div>
-                </div>
+          {paginatedCustomers.length === 0 ? (
+            <div style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              background: 'var(--bg-card)',
+              borderRadius: '16px',
+              border: '1px dashed var(--border-color)',
+              margin: '10px 0 24px'
+            }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: 'rgba(234, 88, 12, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 14px'
+              }}>
+                <Users size={28} color="#ea580c" />
               </div>
-            ))}
-          </div>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-main)', fontWeight: '800' }}>
+                No Customers in {cityScope || 'this view'}
+              </h3>
+              <p style={{ margin: '8px auto 0', color: 'var(--text-muted)', fontSize: '0.88rem', maxWidth: '440px', lineHeight: '1.5' }}>
+                {cityScope
+                  ? `No clients have ordered from kitchens located in ${cityScope} yet.`
+                  : 'No customer accounts match your current search query.'}
+              </p>
+            </div>
+          ) : (
+            <div className="card-grid">
+              {paginatedCustomers.map(customer => (
+                <div key={customer.id} className="customer-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div className="card-header-main" style={{ marginBottom: '0' }}>
+                    {customer.profile_image ? (
+                      <img
+                        src={customer.profile_image}
+                        alt={customer.name}
+                        style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #bbf7d0' }}
+                      />
+                    ) : (
+                      <div className="card-avatar">
+                        {customer.name ? customer.name[0].toUpperCase() : 'C'}
+                      </div>
+                    )}
+                    <div className="card-title-info">
+                      <h3>{customer.name || 'Anonymous User'}</h3>
+                      <p>{customer.email || 'No email registered'}</p>
+                    </div>
+                  </div>
+                  <div className="card-details" style={{ fontSize: '0.85rem' }}>
+                    <div className="detail-row">
+                      <Phone size={14} />
+                      <span>{customer.phone || 'N/A'}</span>
+                    </div>
+                  </div>
+                  <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '12px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+                    <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '8px 10px', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.65rem', color: '#166534', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Spent</span>
+                      <span style={{ fontSize: '0.95rem', fontWeight: '800', color: '#15803d' }}>₹{customer.total_spent?.toLocaleString('en-IN') || 0}</span>
+                    </div>
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '8px 10px', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Orders</span>
+                      <span style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-main)' }}>{customer.orders_count || 0}</span>
+                    </div>
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '8px 10px', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Active Subs</span>
+                      <span style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-main)' }}>{customer.subscriptions_count || 0}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
-          <div style={{ marginTop: '20px' }}>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalItems={filteredCustomers.length}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
+          {filteredCustomers.length > pageSize && (
+            <div style={{ marginTop: '20px' }}>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={filteredCustomers.length}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

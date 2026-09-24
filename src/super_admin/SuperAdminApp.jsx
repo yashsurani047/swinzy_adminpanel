@@ -8,6 +8,7 @@ import SuperAdminSidebar from './components/SuperAdminSidebar';
 import SuperAdminHeader from './components/SuperAdminHeader';
 import Toast from '../components/ui/Toast';
 import CityAdminAnalysisModal from './components/CityAdminAnalysisModal';
+import AssignCityAdminModal from './components/AssignCityAdminModal';
 
 // Pages
 import DashboardView from '../pages/DashboardView';
@@ -58,9 +59,9 @@ export default function SuperAdminApp({
   const [addressRequests, setAddressRequests] = useState([]);
   const [vendorDocuments, setVendorDocuments] = useState([]);
 
-  // City Admin Table Data State
-  const [cityAdminsTable, setCityAdminsTable] = useState(() => cityAdminService.getCityAdminsTable());
-  
+  // City Admin Table Data State (Directly populated from PostgreSQL Database)
+  const [cityAdminsTable, setCityAdminsTable] = useState([]);
+
   // Analysis Modal State
   const [analyzingRequest, setAnalyzingRequest] = useState(null);
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
@@ -83,6 +84,10 @@ export default function SuperAdminApp({
   const [cityName, setCityName] = useState('');
   const [cityDistrict, setCityDistrict] = useState('');
   const [cityState, setCityState] = useState('Gujarat');
+
+  // Super Admin Direct City Admin Assignment Modal State
+  const [isAssignCityAdminModalOpen, setIsAssignCityAdminModalOpen] = useState(false);
+  const [editingCityAdmin, setEditingCityAdmin] = useState(null);
 
   // Toast Helper
   const showToast = useCallback((message, type = 'success') => {
@@ -168,8 +173,13 @@ export default function SuperAdminApp({
         }
       } catch (e) { console.error('Failed to load documents:', e); }
 
-      // Refresh City Admin Table
-      setCityAdminsTable(cityAdminService.getCityAdminsTable());
+      // Refresh City Admin Table from Backend PostgreSQL Database
+      try {
+        const freshAdmins = await cityAdminService.fetchCityAdminsTable();
+        setCityAdminsTable(freshAdmins);
+      } catch (_e) {
+        setCityAdminsTable(cityAdminService.getCityAdminsTable());
+      }
 
     } catch (err) {
       showToast('Error syncing with backend', 'error');
@@ -186,13 +196,18 @@ export default function SuperAdminApp({
   // Global Platform Stats
   const globalStats = useMemo(() => {
     let revenue = 0;
+    let validOrdersCount = 0;
     orders.forEach(o => {
-      if (o.total_amount) revenue += parseFloat(o.total_amount) || 0;
+      const status = (o.order_status || o.status || '').toLowerCase();
+      if (status !== 'cancelled' && status !== 'rejected' && status !== 'failed') {
+        validOrdersCount++;
+        if (o.total_amount) revenue += parseFloat(o.total_amount) || 0;
+      }
     });
 
     return {
       totalUsers: customers.length,
-      totalOrders: orders.length,
+      totalOrders: validOrdersCount,
       totalItems: items.length,
       activeVendors: vendors.filter(v => v.is_active).length || vendors.length,
       totalRevenue: revenue
@@ -205,33 +220,36 @@ export default function SuperAdminApp({
     setIsAnalysisModalOpen(true);
   };
 
-  const handleApproveRequest = (adminId, { permissions, role_title, notes }) => {
+  const handleApproveRequest = async (adminId, { permissions, role_title, notes }) => {
     try {
-      const approved = cityAdminService.approveCityAdminRequest(adminId, { permissions, role_title, notes });
-      setCityAdminsTable(cityAdminService.getCityAdminsTable());
+      const approved = await cityAdminService.approveCityAdminRequest(adminId, { permissions, role_title, notes });
+      const fresh = await cityAdminService.fetchCityAdminsTable();
+      setCityAdminsTable(fresh);
       setIsAnalysisModalOpen(false);
       setAnalyzingRequest(null);
-      showToast(`🎉 Approved "${approved.name}" as Official City Admin for 📍 ${approved.city_name}!`);
+      showToast(`🎉 Approved "${approved.name}" as Official City Admin for 📍 ${approved.city_name}! Saved to database.`);
     } catch (e) {
       showToast('Failed to approve request: ' + e.message, 'error');
     }
   };
 
-  const handleRejectRequest = (adminId, reason) => {
+  const handleRejectRequest = async (adminId, reason) => {
     try {
-      cityAdminService.rejectCityAdminRequest(adminId, reason);
-      setCityAdminsTable(cityAdminService.getCityAdminsTable());
+      await cityAdminService.rejectCityAdminRequest(adminId, reason);
+      const fresh = await cityAdminService.fetchCityAdminsTable();
+      setCityAdminsTable(fresh);
       setIsAnalysisModalOpen(false);
       setAnalyzingRequest(null);
-      showToast('City Admin request declined');
+      showToast('City Admin request declined and updated in database.');
     } catch (e) {
       showToast('Failed to decline request: ' + e.message, 'error');
     }
   };
 
-  const handleToggleCityAdminActive = (adminId) => {
-    const newStatus = cityAdminService.toggleCityAdminActive(adminId);
-    setCityAdminsTable(cityAdminService.getCityAdminsTable());
+  const handleToggleCityAdminActive = async (adminId) => {
+    const newStatus = await cityAdminService.toggleCityAdminActive(adminId);
+    const freshTable = await cityAdminService.fetchCityAdminsTable();
+    setCityAdminsTable(freshTable);
     showToast(`City Admin account ${newStatus ? 'Activated' : 'Suspended'}`);
   };
 
@@ -239,6 +257,40 @@ export default function SuperAdminApp({
   const handleLaunchCityAdminPortal = (cityAdmin) => {
     cityAdminService.setCurrentCityAdminSession(cityAdmin);
     window.open('/city-admin', '_blank');
+  };
+
+  // Direct Assign / Edit / Delete City Admin Handlers
+  const handleOpenAssignCityAdminModal = () => {
+    setEditingCityAdmin(null);
+    setIsAssignCityAdminModalOpen(true);
+  };
+
+  const handleOpenEditCityAdminModal = (admin) => {
+    setEditingCityAdmin(admin);
+    setIsAssignCityAdminModalOpen(true);
+  };
+
+  const handleSaveCityAdmin = async (formData) => {
+    try {
+      if (editingCityAdmin) {
+        await cityAdminService.updateCityAdmin(editingCityAdmin.id, formData);
+        showToast(`City Admin credentials for ${formData.city_name} updated successfully in database.`);
+      } else {
+        await cityAdminService.createCityAdmin(formData);
+        showToast(`City Admin for ${formData.city_name} assigned and saved to database successfully.`);
+      }
+      const freshTable = await cityAdminService.fetchCityAdminsTable();
+      setCityAdminsTable(freshTable);
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  };
+
+  const handleDeleteCityAdmin = async (adminId) => {
+    await cityAdminService.deleteCityAdmin(adminId);
+    const freshTable = await cityAdminService.fetchCityAdminsTable();
+    setCityAdminsTable(freshTable);
+    showToast('City Admin removed from database successfully.');
   };
 
   // Global Action Handlers
@@ -536,6 +588,9 @@ export default function SuperAdminApp({
                   cityAdmins={cityAdminsTable}
                   onToggleActive={handleToggleCityAdminActive}
                   onLaunchCityAdminPortal={handleLaunchCityAdminPortal}
+                  onOpenAddModal={handleOpenAssignCityAdminModal}
+                  onEditAdmin={handleOpenEditCityAdminModal}
+                  onDeleteAdmin={handleDeleteCityAdmin}
                 />
               )}
 
@@ -651,6 +706,18 @@ export default function SuperAdminApp({
         }}
         onApprove={handleApproveRequest}
         onReject={handleRejectRequest}
+      />
+
+      {/* Super Admin Direct City Admin Assignment Modal */}
+      <AssignCityAdminModal
+        isOpen={isAssignCityAdminModalOpen}
+        editingAdmin={editingCityAdmin}
+        availableCities={citiesList}
+        onClose={() => {
+          setIsAssignCityAdminModalOpen(false);
+          setEditingCityAdmin(null);
+        }}
+        onSave={handleSaveCityAdmin}
       />
 
       {/* Modals */}
