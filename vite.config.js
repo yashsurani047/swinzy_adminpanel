@@ -1,7 +1,21 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-})
+export default defineConfig(({ mode }) => {
+  const isCityAdmin = mode === "city";
+
+  return {
+    plugins: [react()],
+
+    build: {
+      outDir: isCityAdmin ? "dist-city" : "dist",
+      emptyOutDir: true,
+
+      rollupOptions: {
+        input: isCityAdmin
+          ? "city-admin.html"
+          : "index.html",
+      },
+    },
+  };
+});
