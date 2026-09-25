@@ -14,8 +14,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Building2,
-  Compass
+  Building2
 } from 'lucide-react';
 
 export default function CityAdminSidebar({
@@ -45,7 +44,6 @@ export default function CityAdminSidebar({
     { id: 'menu', label: 'Menu Dishes', icon: Utensils, permission: 'can_manage_menu' },
     { id: 'customers', label: 'City Customers', icon: Users, permission: 'can_view_customers' },
     { id: 'subscriptions', label: 'Meal Subscriptions', icon: Calendar, permission: 'can_manage_subscriptions' },
-    { id: 'area_surveys', label: 'Area Demand Surveys', icon: Compass },
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount, permission: 'can_manage_address_requests' },
     { id: 'doc_requests', label: 'Document KYC', icon: FileCheck, badge: pendingDocCount, permission: 'can_manage_documents' },
     { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount, permission: 'can_manage_item_deletions' },
