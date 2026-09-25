@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { CITY_ADMIN_PERMISSIONS } from '../../services/cityAdminService';
 import Pagination from '../../components/ui/Pagination';
+import { getAllAvailableCities } from '../../utils/cityUtils';
 
 export default function CityAdminsTableView({
   cityAdmins = [],
+  citiesList = [],
   onToggleActive,
   onLaunchCityAdminPortal,
   onOpenAddModal,
@@ -46,8 +48,8 @@ export default function CityAdminsTableView({
   }, [cityAdmins]);
 
   const uniqueCities = useMemo(() => {
-    return Array.from(new Set(approvedAdmins.map(a => a.city_name).filter(Boolean)));
-  }, [approvedAdmins]);
+    return getAllAvailableCities(citiesList, [approvedAdmins]);
+  }, [citiesList, approvedAdmins]);
 
   const filteredAdmins = useMemo(() => {
     return approvedAdmins.filter(a => {
@@ -59,7 +61,7 @@ export default function CityAdminsTableView({
         (a.city_name && a.city_name.toLowerCase().includes(q)) ||
         (a.phone && a.phone.includes(searchQuery));
 
-      const matchesCity = selectedCityFilter === 'All' || a.city_name === selectedCityFilter;
+      const matchesCity = selectedCityFilter === 'All' || (a.city_name && a.city_name.toLowerCase() === selectedCityFilter.toLowerCase());
       return matchesSearch && matchesCity;
     });
   }, [approvedAdmins, searchQuery, selectedCityFilter]);

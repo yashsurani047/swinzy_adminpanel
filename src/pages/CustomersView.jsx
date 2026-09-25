@@ -2,29 +2,70 @@ import React, { useState, useMemo } from 'react';
 import { RefreshCw, LayoutGrid, List, Phone, Users } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 
+import StatusBadge from '../components/ui/StatusBadge';
+import { getAllAvailableCities } from '../utils/cityUtils';
+
 export default function CustomersView({
   customers = [],
+  orders = [],
+  citiesList = [],
   searchQuery = '',
   onRefresh,
   cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('list');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [orders]);
+  }, [citiesList, orders]);
+
+  const customerCityMap = useMemo(() => {
+    const map = new Map();
+    orders.forEach(o => {
+      const city = o.delivery_city || '';
+      if (city && city !== 'N/A') {
+        if (o.user_id) map.set(o.user_id.toString(), city);
+        if (o.user_phone) map.set(o.user_phone, city);
+        if (o.customer_phone) map.set(o.customer_phone, city);
+        if (o.user_name) map.set(o.user_name.toLowerCase(), city);
+      }
+    });
+    return map;
+  }, [orders]);
 
   const filteredCustomers = useMemo(() => {
     return customers.filter(c => {
       const q = searchQuery.toLowerCase();
-      return !searchQuery ||
+      const matchesSearch = !searchQuery ||
         (c.name && c.name.toLowerCase().includes(q)) ||
         (c.phone && c.phone.includes(q)) ||
         (c.email && c.email.toLowerCase().includes(q));
+
+      if (cityScope) {
+        return matchesSearch;
+      }
+
+      const customerCity = c.city ||
+        customerCityMap.get(c.id?.toString()) ||
+        customerCityMap.get(c.phone) ||
+        customerCityMap.get(c.name?.toLowerCase()) ||
+        '';
+
+      const matchesCity = selectedCity === 'All' ||
+        (customerCity && customerCity.toLowerCase() === selectedCity.toLowerCase()) ||
+        (c.address && c.address.toLowerCase().includes(selectedCity.toLowerCase())) ||
+        (c.city && c.city.toLowerCase() === selectedCity.toLowerCase());
+
+      return matchesSearch && matchesCity;
     });
-  }, [customers, searchQuery]);
+  }, [customers, searchQuery, selectedCity, cityScope, customerCityMap]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, pageSize]);
+  }, [selectedCity, searchQuery, pageSize]);
 
   const totalPages = Math.ceil(filteredCustomers.length / pageSize) || 1;
   const paginatedCustomers = useMemo(() => {
@@ -94,6 +135,20 @@ export default function CustomersView({
           </button>
         </div>
       </div>
+
+      {!cityScope && (
+        <div className="filters-container" style={{ marginBottom: '20px' }}>
+          <div className="filter-group" style={{ maxWidth: '250px' }}>
+            <label>City Wise Filter</label>
+            <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
+              <option value="All">All Cities ({availableCities.length})</option>
+              {availableCities.map(city => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       {viewMode === 'list' ? (
         <div className="card-section" style={{ padding: 0 }}>

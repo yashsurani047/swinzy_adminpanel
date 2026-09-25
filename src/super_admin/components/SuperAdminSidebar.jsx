@@ -18,7 +18,8 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Compass
 } from 'lucide-react';
 
 export default function SuperAdminSidebar({
@@ -64,6 +65,7 @@ export default function SuperAdminSidebar({
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'subscriptions', label: 'Subscriptions', icon: Calendar },
     { id: 'cities', label: 'Cities & Regions', icon: MapPin },
+    { id: 'area_surveys', label: 'Area Demand Surveys', icon: Compass },
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount },
     { id: 'doc_requests', label: 'Document KYC Requests', icon: FileCheck, badge: pendingDocCount },
     { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount },

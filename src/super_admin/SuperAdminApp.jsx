@@ -24,6 +24,7 @@ import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
+import AreaSurveysView from '../pages/AreaSurveysView';
 
 // Super Admin Specific Pages
 import CityAdminRequestsView from './pages/CityAdminRequestsView';
@@ -577,6 +578,7 @@ export default function SuperAdminApp({
                   requests={cityAdminsTable}
                   vendors={vendors}
                   orders={orders}
+                  citiesList={citiesList}
                   onAnalyzeRequest={handleOpenAnalysisModal}
                   onRefresh={() => fetchAllData(true)}
                 />
@@ -586,6 +588,7 @@ export default function SuperAdminApp({
               {activeTab === 'city_admins_table' && (
                 <CityAdminsTableView
                   cityAdmins={cityAdminsTable}
+                  citiesList={citiesList}
                   onToggleActive={handleToggleCityAdminActive}
                   onLaunchCityAdminPortal={handleLaunchCityAdminPortal}
                   onOpenAddModal={handleOpenAssignCityAdminModal}
@@ -597,6 +600,8 @@ export default function SuperAdminApp({
               {activeTab === 'orders' && (
                 <OrdersView
                   orders={orders}
+                  citiesList={citiesList}
+                  vendors={vendors}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   handleUpdateOrderStatus={handleUpdateOrderStatus}
@@ -607,6 +612,7 @@ export default function SuperAdminApp({
               {activeTab === 'vendors' && (
                 <VendorsView
                   vendors={vendors}
+                  citiesList={citiesList}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   setSelectedVendor={setSelectedVendor}
@@ -616,6 +622,8 @@ export default function SuperAdminApp({
               {activeTab === 'menu' && (
                 <MenuManagementView
                   items={items}
+                  vendors={vendors}
+                  citiesList={citiesList}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   handleToggleItemVerification={handleToggleItemVerification}
@@ -632,6 +640,8 @@ export default function SuperAdminApp({
               {activeTab === 'customers' && (
                 <CustomersView
                   customers={customers}
+                  orders={orders}
+                  citiesList={citiesList}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                 />
@@ -640,6 +650,8 @@ export default function SuperAdminApp({
               {activeTab === 'subscriptions' && (
                 <SubscriptionsView
                   subscriptions={subscriptions}
+                  vendors={vendors}
+                  citiesList={citiesList}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   setSelectedSubscription={setSelectedSubscription}
@@ -647,6 +659,8 @@ export default function SuperAdminApp({
               )}
 
               {activeTab === 'reviews' && <ReviewsView />}
+
+              {activeTab === 'area_surveys' && <AreaSurveysView />}
 
               {activeTab === 'cities' && (
                 <CitiesView
@@ -662,6 +676,8 @@ export default function SuperAdminApp({
               {activeTab === 'address_requests' && (
                 <AddressRequestsView
                   addressRequests={addressRequests}
+                  vendors={vendors}
+                  citiesList={citiesList}
                   pendingAddressCount={addressRequests.filter(r => r.status === 'pending').length}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
@@ -672,6 +688,8 @@ export default function SuperAdminApp({
               {activeTab === 'doc_requests' && (
                 <DocumentRequestsView
                   vendorDocuments={vendorDocuments}
+                  vendors={vendors}
+                  citiesList={citiesList}
                   pendingDocCount={vendorDocuments.filter(d => !d.is_verified).length}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
@@ -682,6 +700,8 @@ export default function SuperAdminApp({
               {activeTab === 'item_deletions' && (
                 <ItemDeletionRequestsView
                   items={items}
+                  vendors={vendors}
+                  citiesList={citiesList}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   handleItemDeletionAction={handleItemDeletionAction}

@@ -14,11 +14,13 @@ import {
   ArrowRight
 } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
+import { getAllAvailableCities } from '../../utils/cityUtils';
 
 export default function CityAdminRequestsView({
   requests = [],
   vendors = [],
   orders = [],
+  citiesList = [],
   onAnalyzeRequest,
   onRefresh: _onRefresh
 }) {
@@ -29,8 +31,8 @@ export default function CityAdminRequestsView({
   const [pageSize, setPageSize] = useState(6);
 
   const uniqueCities = useMemo(() => {
-    return Array.from(new Set(requests.map(r => r.city_name).filter(Boolean)));
-  }, [requests]);
+    return getAllAvailableCities(citiesList, [requests]);
+  }, [citiesList, requests]);
 
   const filteredRequests = useMemo(() => {
     return requests.filter(r => {
@@ -41,7 +43,7 @@ export default function CityAdminRequestsView({
         (r.request_id && r.request_id.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (r.phone && r.phone.includes(searchQuery));
 
-      const matchesCity = selectedCityFilter === 'All' || r.city_name === selectedCityFilter;
+      const matchesCity = selectedCityFilter === 'All' || (r.city_name && r.city_name.toLowerCase() === selectedCityFilter.toLowerCase());
       const matchesStatus = selectedStatusFilter === 'All' || 
         (selectedStatusFilter === 'pending' && !r.is_approved && r.status !== 'rejected') ||
         (selectedStatusFilter === 'approved' && r.is_approved) ||

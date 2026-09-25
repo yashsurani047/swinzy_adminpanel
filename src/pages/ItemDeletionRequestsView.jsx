@@ -1,16 +1,34 @@
 import React, { useState, useMemo } from 'react';
 import { RefreshCw, Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function ItemDeletionRequestsView({
   items = [],
+  vendors = [],
+  citiesList = [],
   searchQuery = '',
   onRefresh,
   handleItemDeletionAction
 }) {
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [vendors]);
+  }, [citiesList, vendors]);
+
+  const vendorCityMap = useMemo(() => {
+    const map = new Map();
+    vendors.forEach(v => {
+      if (v.id) map.set(v.id.toString(), v.city || '');
+      if (v.kitchen_name) map.set(v.kitchen_name.toLowerCase(), v.city || '');
+      if (v.restaurant_name) map.set(v.restaurant_name.toLowerCase(), v.city || '');
+    });
+    return map;
+  }, [vendors]);
 
   // Filter items where deletion was requested
   const deletionRequests = useMemo(() => {
@@ -18,18 +36,29 @@ export default function ItemDeletionRequestsView({
   }, [items]);
 
   const filteredItems = useMemo(() => {
-    return deletionRequests.filter(item => {
-      if (!searchQuery) return true;
-      const q = searchQuery.toLowerCase();
-      const name = (item.item_name || item.name || '').toLowerCase();
-      const kitchen = (item.restaurant_name || '').toLowerCase();
-      return name.includes(q) || kitchen.includes(q);
-    });
-  }, [deletionRequests, searchQuery]);
+    return deletionRequests
+      .filter(item => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        const name = (item.item_name || item.name || '').toLowerCase();
+        const kitchen = (item.restaurant_name || '').toLowerCase();
+        return name.includes(q) || kitchen.includes(q);
+      })
+      .filter(item => {
+        const itemCity = item.city ||
+          vendorCityMap.get((item.vendor_id || item.restaurant_id || '').toString()) ||
+          vendorCityMap.get((item.restaurant_name || '').toLowerCase()) ||
+          '';
+
+        return selectedCity === 'All' ||
+          (itemCity && itemCity.toLowerCase() === selectedCity.toLowerCase()) ||
+          (item.restaurant_address && item.restaurant_address.toLowerCase().includes(selectedCity.toLowerCase()));
+      });
+  }, [deletionRequests, searchQuery, selectedCity, vendorCityMap]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, pageSize]);
+  }, [selectedCity, searchQuery, pageSize]);
 
   const totalPages = Math.ceil(filteredItems.length / pageSize) || 1;
   const paginatedItems = useMemo(() => {
@@ -200,11 +229,26 @@ export default function ItemDeletionRequestsView({
         </button>
       </div>
 
-      {/* Filter Pill */}
-      <div className="filter-pills">
-        <button className="filter-pill-btn active-pending">
-          Pending Deletions <span className="filter-count-badge">{deletionRequests.length}</span>
-        </button>
+      {/* Filter Toolbar: Status Pill & City Filter */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div className="filter-pills" style={{ marginBottom: 0 }}>
+          <button className="filter-pill-btn active-pending">
+            Pending Deletions <span className="filter-count-badge">{deletionRequests.length}</span>
+          </button>
+        </div>
+
+        <div className="filter-group" style={{ maxWidth: '240px', margin: 0 }}>
+          <select
+            value={selectedCity}
+            onChange={e => setSelectedCity(e.target.value)}
+            style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600' }}
+          >
+            <option value="All">All Cities ({availableCities.length})</option>
+            {availableCities.map(city => (
+              <option key={city} value={city}>{city}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="card-section" style={{ padding: 0 }}>

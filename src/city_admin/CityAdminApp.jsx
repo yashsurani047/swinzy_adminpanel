@@ -23,6 +23,7 @@ import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
+import AreaSurveysView from '../pages/AreaSurveysView';
 
 // Modals
 import VendorDetailModal from '../components/modals/VendorDetailModal';
@@ -582,6 +583,8 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
                   cityScope={currentCityAdmin.city_name}
                 />
               )}
+
+              {activeTab === 'area_surveys' && <AreaSurveysView scopedCity={currentCityAdmin?.city_name} />}
 
               {activeTab === 'address_requests' && (
                 <AddressRequestsView

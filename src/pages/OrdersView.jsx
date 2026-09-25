@@ -2,9 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function OrdersView({
   orders = [],
+  citiesList = [],
+  vendors = [],
   searchQuery = '',
   onRefresh,
   handleUpdateOrderStatus,
@@ -16,9 +19,9 @@ export default function OrdersView({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const uniqueOrderCities = useMemo(() => {
-    return Array.from(new Set(orders.map(o => o.delivery_city).filter(Boolean)));
-  }, [orders]);
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [orders, vendors]);
+  }, [citiesList, orders, vendors]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter(o => {
@@ -35,7 +38,10 @@ export default function OrdersView({
         return matchesSearch && matchesStatus;
       }
 
-      const matchesCity = selectedOrderCity === 'All' || o.delivery_city === selectedOrderCity;
+      const matchesCity = selectedOrderCity === 'All' ||
+        (o.delivery_city && o.delivery_city.toLowerCase() === selectedOrderCity.toLowerCase()) ||
+        (o.delivery_address && o.delivery_address.toLowerCase().includes(selectedOrderCity.toLowerCase()));
+
       return matchesSearch && matchesCity && matchesStatus;
     });
   }, [orders, searchQuery, selectedOrderCity, selectedStatusFilter, cityScope]);
@@ -78,8 +84,8 @@ export default function OrdersView({
           <div className="filter-group" style={{ maxWidth: '250px' }}>
             <label>City Wise Filter</label>
             <select value={selectedOrderCity} onChange={e => setSelectedOrderCity(e.target.value)}>
-              <option value="All">All Cities</option>
-              {uniqueOrderCities.map(city => (
+              <option value="All">All Cities ({availableCities.length})</option>
+              {availableCities.map(city => (
                 <option key={city} value={city}>{city}</option>
               ))}
             </select>

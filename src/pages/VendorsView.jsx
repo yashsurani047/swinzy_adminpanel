@@ -2,9 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { RefreshCw, LayoutGrid, List, Mail, Phone, MapPin, Store } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function VendorsView({
   vendors = [],
+  citiesList = [],
   searchQuery = '',
   onRefresh,
   setSelectedVendor,
@@ -22,7 +24,7 @@ export default function VendorsView({
   const uniqueStates = useMemo(() => Array.from(new Set(vendors.map(v => v.state).filter(Boolean))), [vendors]);
   const uniqueDistricts = useMemo(() => Array.from(new Set(vendors.map(v => v.district).filter(Boolean))), [vendors]);
   const uniqueTalukas = useMemo(() => Array.from(new Set(vendors.map(v => v.taluka).filter(Boolean))), [vendors]);
-  const uniqueCities = useMemo(() => Array.from(new Set(vendors.map(v => v.city).filter(Boolean))), [vendors]);
+  const uniqueCities = useMemo(() => getAllAvailableCities(citiesList, [vendors]), [citiesList, vendors]);
 
   const filteredVendors = useMemo(() => {
     return vendors.filter(v => {
@@ -42,7 +44,10 @@ export default function VendorsView({
       const matchesState = selectedState === 'All' || v.state === selectedState;
       const matchesDistrict = selectedDistrict === 'All' || v.district === selectedDistrict;
       const matchesTaluka = selectedTaluka === 'All' || v.taluka === selectedTaluka;
-      const matchesCity = selectedCity === 'All' || v.city === selectedCity;
+      const matchesCity = selectedCity === 'All' ||
+        (v.city && v.city.toLowerCase() === selectedCity.toLowerCase()) ||
+        (v.address && v.address.toLowerCase().includes(selectedCity.toLowerCase())) ||
+        (v.restaurant_address && v.restaurant_address.toLowerCase().includes(selectedCity.toLowerCase()));
 
       return matchesSearch && matchesState && matchesDistrict && matchesTaluka && matchesCity;
     });
@@ -170,7 +175,7 @@ export default function VendorsView({
           <div className="filter-group">
             <label>City</label>
             <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
-              <option value="All">All Cities</option>
+              <option value="All">All Cities ({uniqueCities.length})</option>
               {uniqueCities.map(city => <option key={city} value={city}>{city}</option>)}
             </select>
           </div>

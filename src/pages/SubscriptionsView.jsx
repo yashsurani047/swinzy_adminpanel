@@ -2,9 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { RefreshCw, LayoutGrid, List, Calendar, UserCheck } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function SubscriptionsView({
   subscriptions = [],
+  citiesList = [],
+  vendors = [],
   searchQuery = '',
   onRefresh,
   setSelectedSubscription,
@@ -12,8 +15,24 @@ export default function SubscriptionsView({
 }) {
   const [viewMode, setViewMode] = useState('list');
   const [subStatusFilter, setSubStatusFilter] = useState('all');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [subscriptions, vendors]);
+  }, [citiesList, subscriptions, vendors]);
+
+  const vendorCityMap = useMemo(() => {
+    const map = new Map();
+    vendors.forEach(v => {
+      if (v.id) map.set(v.id.toString(), v.city || '');
+      if (v.kitchen_name) map.set(v.kitchen_name.toLowerCase(), v.city || '');
+      if (v.restaurant_name) map.set(v.restaurant_name.toLowerCase(), v.city || '');
+      if (v.name) map.set(v.name.toLowerCase(), v.city || '');
+    });
+    return map;
+  }, [vendors]);
 
   const filteredSubscriptions = useMemo(() => {
     return subscriptions
@@ -27,12 +46,23 @@ export default function SubscriptionsView({
           (s.kitchen_name && s.kitchen_name.toLowerCase().includes(q)) ||
           (s.id && s.id.toString().includes(q))
         );
+      })
+      .filter(s => {
+        if (cityScope) return true;
+        const subCity = s.delivery_city || s.city ||
+          vendorCityMap.get((s.vendor_id || s.kitchen_id || '').toString()) ||
+          vendorCityMap.get((s.kitchen_name || '').toLowerCase()) ||
+          '';
+
+        return selectedCity === 'All' ||
+          (subCity && subCity.toLowerCase() === selectedCity.toLowerCase()) ||
+          (s.delivery_address && s.delivery_address.toLowerCase().includes(selectedCity.toLowerCase()));
       });
-  }, [subscriptions, subStatusFilter, searchQuery]);
+  }, [subscriptions, subStatusFilter, searchQuery, selectedCity, cityScope, vendorCityMap]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [subStatusFilter, searchQuery, pageSize]);
+  }, [subStatusFilter, selectedCity, searchQuery, pageSize]);
 
   const totalPages = Math.ceil(filteredSubscriptions.length / pageSize) || 1;
   const paginatedSubscriptions = useMemo(() => {
@@ -140,28 +170,45 @@ export default function SubscriptionsView({
         </div>
       </div>
 
-      {/* Filter Pills */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        {['all', 'active', 'paused', 'completed', 'cancelled'].map(status => (
-          <button
-            key={status}
-            onClick={() => setSubStatusFilter(status)}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '20px',
-              border: 'none',
-              fontSize: '0.85rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              textTransform: 'capitalize',
-              background: subStatusFilter === status ? 'var(--primary-color)' : '#e2e8f0',
-              color: subStatusFilter === status ? '#ffffff' : 'var(--text-main)',
-              transition: 'all 0.2s ease',
-            }}
-          >
-            {status === 'all' ? 'All Subscriptions' : status}
-          </button>
-        ))}
+      {/* Filter Toolbar: Status Filter Pills & City Wise Filter */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {['all', 'active', 'paused', 'completed', 'cancelled'].map(status => (
+            <button
+              key={status}
+              onClick={() => setSubStatusFilter(status)}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '20px',
+                border: 'none',
+                fontSize: '0.85rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                textTransform: 'capitalize',
+                background: subStatusFilter === status ? 'var(--primary-color)' : '#e2e8f0',
+                color: subStatusFilter === status ? '#ffffff' : 'var(--text-main)',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              {status === 'all' ? 'All Subscriptions' : status}
+            </button>
+          ))}
+        </div>
+
+        {!cityScope && (
+          <div className="filter-group" style={{ maxWidth: '240px', margin: 0 }}>
+            <select
+              value={selectedCity}
+              onChange={e => setSelectedCity(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600' }}
+            >
+              <option value="All">All Cities ({availableCities.length})</option>
+              {availableCities.map(city => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {filteredSubscriptions.length === 0 ? (

@@ -1,19 +1,37 @@
 import React, { useState, useMemo } from 'react';
 import { RefreshCw, Check, X } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function AddressRequestsView({
   addressRequests = [],
+  vendors = [],
+  citiesList = [],
   pendingAddressCount = 0,
   searchQuery = '',
   onRefresh,
   handleAddressRequestAction
 }) {
   const [addressFilter, setAddressFilter] = useState('all');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Filtered dataset based on filter pill & global search
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [addressRequests, vendors]);
+  }, [citiesList, addressRequests, vendors]);
+
+  const vendorCityMap = useMemo(() => {
+    const map = new Map();
+    vendors.forEach(v => {
+      if (v.id) map.set(v.id.toString(), v.city || '');
+      if (v.kitchen_name) map.set(v.kitchen_name.toLowerCase(), v.city || '');
+      if (v.restaurant_name) map.set(v.restaurant_name.toLowerCase(), v.city || '');
+    });
+    return map;
+  }, [vendors]);
+
+  // Filtered dataset based on filter pill, city & global search
   const filteredRequests = useMemo(() => {
     return addressRequests
       .filter(r => {
@@ -31,13 +49,24 @@ export default function AddressRequestsView({
           (r.reason && r.reason.toLowerCase().includes(q)) ||
           (r.phone && r.phone.includes(q))
         );
+      })
+      .filter(r => {
+        const reqCity = r.city ||
+          vendorCityMap.get((r.vendor_id || '').toString()) ||
+          vendorCityMap.get((r.restaurant_name || '').toLowerCase()) ||
+          '';
+
+        return selectedCity === 'All' ||
+          (reqCity && reqCity.toLowerCase() === selectedCity.toLowerCase()) ||
+          (r.new_address && r.new_address.toLowerCase().includes(selectedCity.toLowerCase())) ||
+          (r.current_address && r.current_address.toLowerCase().includes(selectedCity.toLowerCase()));
       });
-  }, [addressRequests, addressFilter, searchQuery]);
+  }, [addressRequests, addressFilter, searchQuery, selectedCity, vendorCityMap]);
 
   // Reset page number on filter/search change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [addressFilter, searchQuery, pageSize]);
+  }, [addressFilter, selectedCity, searchQuery, pageSize]);
 
   // Paginated records slice
   const totalPages = Math.ceil(filteredRequests.length / pageSize) || 1;
@@ -59,32 +88,47 @@ export default function AddressRequestsView({
         </button>
       </div>
 
-      {/* Filter Pills */}
-      <div className="filter-pills">
-        <button
-          className={`filter-pill-btn ${addressFilter === 'all' ? 'active-all' : ''}`}
-          onClick={() => setAddressFilter('all')}
-        >
-          All <span className="filter-count-badge">{addressRequests.length}</span>
-        </button>
-        <button
-          className={`filter-pill-btn ${addressFilter === 'pending' ? 'active-pending' : ''}`}
-          onClick={() => setAddressFilter('pending')}
-        >
-          Pending <span className="filter-count-badge">{pendingAddressCount}</span>
-        </button>
-        <button
-          className={`filter-pill-btn ${addressFilter === 'approved' ? 'active-approved' : ''}`}
-          onClick={() => setAddressFilter('approved')}
-        >
-          Approved <span className="filter-count-badge">{addressRequests.filter(r => r.status === 'approved' || r.status === 'completed').length}</span>
-        </button>
-        <button
-          className={`filter-pill-btn ${addressFilter === 'rejected' ? 'active-rejected' : ''}`}
-          onClick={() => setAddressFilter('rejected')}
-        >
-          Rejected <span className="filter-count-badge">{addressRequests.filter(r => r.status === 'rejected').length}</span>
-        </button>
+      {/* Filter Toolbar: Status Pills & City Filter */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div className="filter-pills" style={{ marginBottom: 0 }}>
+          <button
+            className={`filter-pill-btn ${addressFilter === 'all' ? 'active-all' : ''}`}
+            onClick={() => setAddressFilter('all')}
+          >
+            All <span className="filter-count-badge">{addressRequests.length}</span>
+          </button>
+          <button
+            className={`filter-pill-btn ${addressFilter === 'pending' ? 'active-pending' : ''}`}
+            onClick={() => setAddressFilter('pending')}
+          >
+            Pending <span className="filter-count-badge">{pendingAddressCount}</span>
+          </button>
+          <button
+            className={`filter-pill-btn ${addressFilter === 'approved' ? 'active-approved' : ''}`}
+            onClick={() => setAddressFilter('approved')}
+          >
+            Approved <span className="filter-count-badge">{addressRequests.filter(r => r.status === 'approved' || r.status === 'completed').length}</span>
+          </button>
+          <button
+            className={`filter-pill-btn ${addressFilter === 'rejected' ? 'active-rejected' : ''}`}
+            onClick={() => setAddressFilter('rejected')}
+          >
+            Rejected <span className="filter-count-badge">{addressRequests.filter(r => r.status === 'rejected').length}</span>
+          </button>
+        </div>
+
+        <div className="filter-group" style={{ maxWidth: '240px', margin: 0 }}>
+          <select
+            value={selectedCity}
+            onChange={e => setSelectedCity(e.target.value)}
+            style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600' }}
+          >
+            <option value="All">All Cities ({availableCities.length})</option>
+            {availableCities.map(city => (
+              <option key={city} value={city}>{city}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Requests Table Card */}

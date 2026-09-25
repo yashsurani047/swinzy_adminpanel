@@ -3,18 +3,37 @@ import { RefreshCw, Check, X, FileText, ShieldAlert, Eye } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
 import DocumentDetailModal from '../components/modals/DocumentDetailModal';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function DocumentRequestsView({
   vendorDocuments = [],
+  vendors = [],
+  citiesList = [],
   pendingDocCount = 0,
   searchQuery = '',
   onRefresh,
   handleToggleDocumentVerification
 }) {
   const [docFilter, setDocFilter] = useState('all');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedDocModal, setSelectedDocModal] = useState(null);
+
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [vendors]);
+  }, [citiesList, vendors]);
+
+  const vendorCityMap = useMemo(() => {
+    const map = new Map();
+    vendors.forEach(v => {
+      if (v.id) map.set(v.id.toString(), v.city || '');
+      if (v.kitchen_name) map.set(v.kitchen_name.toLowerCase(), v.city || '');
+      if (v.restaurant_name) map.set(v.restaurant_name.toLowerCase(), v.city || '');
+      if (v.name) map.set(v.name.toLowerCase(), v.city || '');
+    });
+    return map;
+  }, [vendors]);
 
   // Filtered dataset based on filter pill & search query
   const filteredDocuments = useMemo(() => {
@@ -35,13 +54,24 @@ export default function DocumentRequestsView({
           (doc.vendor_name && doc.vendor_name.toLowerCase().includes(q)) ||
           (doc.phone && doc.phone.includes(q))
         );
+      })
+      .filter(doc => {
+        const docCity = doc.city ||
+          vendorCityMap.get((doc.vendor_id || '').toString()) ||
+          vendorCityMap.get((doc.restaurant_name || '').toLowerCase()) ||
+          vendorCityMap.get((doc.vendor_name || '').toLowerCase()) ||
+          '';
+
+        return selectedCity === 'All' ||
+          (docCity && docCity.toLowerCase() === selectedCity.toLowerCase()) ||
+          (doc.address && doc.address.toLowerCase().includes(selectedCity.toLowerCase()));
       });
-  }, [vendorDocuments, docFilter, searchQuery]);
+  }, [vendorDocuments, docFilter, searchQuery, selectedCity, vendorCityMap]);
 
   // Reset page number when filters or search change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [docFilter, searchQuery, pageSize]);
+  }, [docFilter, selectedCity, searchQuery, pageSize]);
 
   // Paginated slice
   const totalPages = Math.ceil(filteredDocuments.length / pageSize) || 1;
@@ -76,26 +106,41 @@ export default function DocumentRequestsView({
         </button>
       </div>
 
-      {/* Filter Pills */}
-      <div className="filter-pills">
-        <button
-          className={`filter-pill-btn ${docFilter === 'all' ? 'active-all' : ''}`}
-          onClick={() => setDocFilter('all')}
-        >
-          All <span className="filter-count-badge">{vendorDocuments.length}</span>
-        </button>
-        <button
-          className={`filter-pill-btn ${docFilter === 'pending' ? 'active-pending' : ''}`}
-          onClick={() => setDocFilter('pending')}
-        >
-          Pending Verification <span className="filter-count-badge">{pendingDocCount}</span>
-        </button>
-        <button
-          className={`filter-pill-btn ${docFilter === 'verified' ? 'active-approved' : ''}`}
-          onClick={() => setDocFilter('verified')}
-        >
-          Verified <span className="filter-count-badge">{verifiedCount}</span>
-        </button>
+      {/* Filter Toolbar: Status Pills & City Filter */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div className="filter-pills" style={{ marginBottom: 0 }}>
+          <button
+            className={`filter-pill-btn ${docFilter === 'all' ? 'active-all' : ''}`}
+            onClick={() => setDocFilter('all')}
+          >
+            All <span className="filter-count-badge">{vendorDocuments.length}</span>
+          </button>
+          <button
+            className={`filter-pill-btn ${docFilter === 'pending' ? 'active-pending' : ''}`}
+            onClick={() => setDocFilter('pending')}
+          >
+            Pending Verification <span className="filter-count-badge">{pendingDocCount}</span>
+          </button>
+          <button
+            className={`filter-pill-btn ${docFilter === 'verified' ? 'active-approved' : ''}`}
+            onClick={() => setDocFilter('verified')}
+          >
+            Verified <span className="filter-count-badge">{verifiedCount}</span>
+          </button>
+        </div>
+
+        <div className="filter-group" style={{ maxWidth: '240px', margin: 0 }}>
+          <select
+            value={selectedCity}
+            onChange={e => setSelectedCity(e.target.value)}
+            style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600' }}
+          >
+            <option value="All">All Cities ({availableCities.length})</option>
+            {availableCities.map(city => (
+              <option key={city} value={city}>{city}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Table Section */}

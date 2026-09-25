@@ -2,9 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { RefreshCw, LayoutGrid, List, Utensils } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
+import { getAllAvailableCities } from '../utils/cityUtils';
 
 export default function MenuManagementView({
   items = [],
+  vendors = [],
+  citiesList = [],
   searchQuery = '',
   onRefresh,
   handleToggleItemVerification,
@@ -12,21 +15,52 @@ export default function MenuManagementView({
   cityScope = null
 }) {
   const [viewMode, setViewMode] = useState('grid');
+  const [selectedCity, setSelectedCity] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const availableCities = useMemo(() => {
+    return getAllAvailableCities(citiesList, [vendors]);
+  }, [citiesList, vendors]);
+
+  const vendorCityMap = useMemo(() => {
+    const map = new Map();
+    vendors.forEach(v => {
+      if (v.id) map.set(v.id.toString(), v.city || '');
+      if (v.kitchen_name) map.set(v.kitchen_name.toLowerCase(), v.city || '');
+      if (v.restaurant_name) map.set(v.restaurant_name.toLowerCase(), v.city || '');
+      if (v.name) map.set(v.name.toLowerCase(), v.city || '');
+    });
+    return map;
+  }, [vendors]);
 
   const filteredItems = useMemo(() => {
     return items.filter(item => {
       const title = (item.item_name || item.name || '').toLowerCase();
       const kitchen = (item.restaurant_name || '').toLowerCase();
       const query = searchQuery.toLowerCase();
-      return !searchQuery || title.includes(query) || kitchen.includes(query);
+      const matchesSearch = !searchQuery || title.includes(query) || kitchen.includes(query);
+
+      if (cityScope) {
+        return matchesSearch;
+      }
+
+      const itemCity = item.city ||
+        vendorCityMap.get((item.vendor_id || item.restaurant_id || '').toString()) ||
+        vendorCityMap.get((item.restaurant_name || '').toLowerCase()) ||
+        '';
+
+      const matchesCity = selectedCity === 'All' ||
+        (itemCity && itemCity.toLowerCase() === selectedCity.toLowerCase()) ||
+        (item.restaurant_address && item.restaurant_address.toLowerCase().includes(selectedCity.toLowerCase()));
+
+      return matchesSearch && matchesCity;
     });
-  }, [items, searchQuery]);
+  }, [items, searchQuery, selectedCity, cityScope, vendorCityMap]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, pageSize]);
+  }, [selectedCity, searchQuery, pageSize]);
 
   const totalPages = Math.ceil(filteredItems.length / pageSize) || 1;
   const paginatedItems = useMemo(() => {
@@ -40,7 +74,7 @@ export default function MenuManagementView({
         <div className="page-title">
           <h2>{cityScope ? `${cityScope} Menu Catalog` : 'Menu Items Catalog'}</h2>
           <p>
-            {cityScope 
+            {cityScope
               ? `Manage and verify food dish listings from approved kitchens operating in ${cityScope}.`
               : 'Verify menu listings, edit ingredients, and approve kitchen items across all partners.'}
           </p>
@@ -96,6 +130,20 @@ export default function MenuManagementView({
           </button>
         </div>
       </div>
+
+      {!cityScope && (
+        <div className="filters-container" style={{ marginBottom: '20px' }}>
+          <div className="filter-group" style={{ maxWidth: '250px' }}>
+            <label>City Wise Filter</label>
+            <select value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
+              <option value="All">All Cities ({availableCities.length})</option>
+              {availableCities.map(city => (
+                <option key={city} value={city}>{city}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       {viewMode === 'list' ? (
         <div className="card-section" style={{ padding: 0 }}>
