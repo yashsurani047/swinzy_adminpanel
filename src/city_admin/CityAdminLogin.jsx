@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { User, Lock, Eye, EyeOff, Building2, ArrowRight, AlertCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, Building2, AlertCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { cityAdminService } from '../services/cityAdminService';
 
 export default function CityAdminLogin({
   onLoginSuccess,
-  onGoToRegister: _onGoToRegister,
-  onSwitchToSuperAdmin
+  onGoToRegister: _onGoToRegister
 }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -150,51 +149,6 @@ export default function CityAdminLogin({
               {isLoggingIn ? 'Authenticating...' : 'Sign In to City Portal'}
             </button>
           </form>
-
-          {/* Direct Link to Super Admin Panel */}
-          <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-color)' }}>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', textAlign: 'center' }}>
-              Are you the Master Platform Administrator?
-            </div>
-            <a
-              href="/super-admin"
-              onClick={(e) => {
-                e.preventDefault();
-                if (onSwitchToSuperAdmin) {
-                  onSwitchToSuperAdmin();
-                } else {
-                  window.history.pushState({}, '', '/super-admin');
-                  window.dispatchEvent(new Event('popstate'));
-                }
-              }}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 14px',
-                background: 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)',
-                border: '1.5px solid #818cf8',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                textDecoration: 'none',
-                boxShadow: '0 2px 4px rgba(79, 70, 229, 0.08)',
-                boxSizing: 'border-box'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ background: '#4f46e5', color: '#fff', borderRadius: '6px', padding: '5px', display: 'flex' }}>
-                  <ShieldCheck size={16} />
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: '800', color: '#4338ca', lineHeight: 1.2 }}>Go to Super Admin HQ</div>
-                  <div style={{ fontSize: '0.72rem', color: '#3730a3' }}>Master platform headquarters (/super-admin)</div>
-                </div>
-              </div>
-              <ArrowRight size={16} color="#4f46e5" />
-            </a>
-          </div>
         </div>
       </div>
     </div>

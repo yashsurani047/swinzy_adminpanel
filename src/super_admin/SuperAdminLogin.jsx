@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, ShieldCheck, ArrowRight, AlertCircle, Building2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
 import { API_BASE } from '../services/api';
 
-export default function SuperAdminLogin({ onLoginSuccess, onSwitchToCityAdmin }) {
+export default function SuperAdminLogin({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -120,51 +120,6 @@ export default function SuperAdminLogin({ onLoginSuccess, onSwitchToCityAdmin })
               {isLoggingIn ? 'Authenticating...' : 'Sign In to Super Admin'}
             </button>
           </form>
-
-          {/* Direct Link to City Admin Panel */}
-          <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border-color)' }}>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', textAlign: 'center' }}>
-              Are you a Regional or City Franchise Admin?
-            </div>
-            <a
-              href="/city-admin"
-              onClick={(e) => {
-                e.preventDefault();
-                if (onSwitchToCityAdmin) {
-                  onSwitchToCityAdmin();
-                } else {
-                  window.history.pushState({}, '', '/city-admin');
-                  window.dispatchEvent(new Event('popstate'));
-                }
-              }}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 14px',
-                background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
-                border: '1.5px solid #fb923c',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                textDecoration: 'none',
-                boxShadow: '0 2px 4px rgba(234, 88, 12, 0.08)',
-                boxSizing: 'border-box'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ background: '#ea580c', color: '#fff', borderRadius: '6px', padding: '5px', display: 'flex' }}>
-                  <Building2 size={16} />
-                </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: '800', color: '#c2410c', lineHeight: 1.2 }}>Go to City Admin Portal</div>
-                  <div style={{ fontSize: '0.72rem', color: '#9a3412' }}>Login to assigned city jurisdiction (/city-admin)</div>
-                </div>
-              </div>
-              <ArrowRight size={16} color="#ea580c" />
-            </a>
-          </div>
         </div>
       </div>
     </div>

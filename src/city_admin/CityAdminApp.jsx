@@ -32,7 +32,7 @@ import OrderDetailModal from '../components/modals/OrderDetailModal';
 import SubscriptionDetailModal from '../components/modals/SubscriptionDetailModal';
 import LogoutModal from '../components/modals/LogoutModal';
 
-export default function CityAdminApp({ onSwitchToSuperAdmin }) {
+export default function CityAdminApp() {
   // City Admin Auth State
   const [currentCityAdmin, setCurrentCityAdmin] = useState(
     () => cityAdminService.getCurrentCityAdminSession()
@@ -160,7 +160,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const cityVendors = useMemo(() => {
     if (!cityName) return [];
-    return vendors.filter(v => 
+    return vendors.filter(v =>
       (v.city && v.city.trim().toLowerCase() === cityName) ||
       (v.district && v.district.trim().toLowerCase() === cityName) ||
       (v.address && v.address.toLowerCase().includes(cityName))
@@ -180,7 +180,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const cityOrders = useMemo(() => {
     if (!cityName) return [];
-    return orders.filter(o => 
+    return orders.filter(o =>
       (o.delivery_city && o.delivery_city.trim().toLowerCase() === cityName) ||
       (o.city && o.city.trim().toLowerCase() === cityName) ||
       (o.kitchen && cityVendorIds.has(o.kitchen)) ||
@@ -195,7 +195,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const cityItems = useMemo(() => {
     if (!cityName) return [];
-    return items.filter(i => 
+    return items.filter(i =>
       (i.vendor_id && cityVendorIds.has(i.vendor_id)) ||
       (i.vendor_id && cityVendorIds.has(String(i.vendor_id))) ||
       (i.vendor && cityVendorIds.has(i.vendor)) ||
@@ -207,7 +207,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const cityAddressRequests = useMemo(() => {
     if (!cityName) return [];
-    return addressRequests.filter(r => 
+    return addressRequests.filter(r =>
       (r.vendor_id && cityVendorIds.has(r.vendor_id)) ||
       (r.vendor_id && cityVendorIds.has(String(r.vendor_id))) ||
       (r.city && r.city.trim().toLowerCase() === cityName) ||
@@ -217,7 +217,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const cityVendorDocuments = useMemo(() => {
     if (!cityName) return [];
-    return vendorDocuments.filter(d => 
+    return vendorDocuments.filter(d =>
       (d.vendor_id && cityVendorIds.has(d.vendor_id)) ||
       (d.vendor_id && cityVendorIds.has(String(d.vendor_id))) ||
       (d.city && d.city.trim().toLowerCase() === cityName)
@@ -226,7 +226,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
 
   const citySubscriptions = useMemo(() => {
     if (!cityName) return [];
-    return subscriptions.filter(s => 
+    return subscriptions.filter(s =>
       (s.kitchen_id && cityVendorIds.has(s.kitchen_id)) ||
       (s.kitchen_id && cityVendorIds.has(String(s.kitchen_id))) ||
       (s.vendor_id && cityVendorIds.has(s.vendor_id)) ||
@@ -251,7 +251,7 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
   const cityCustomers = useMemo(() => {
     if (!cityName) return [];
     return customers
-      .filter(c => 
+      .filter(c =>
         cityCustomerUserIds.has(c.id) ||
         cityCustomerUserIds.has(String(c.id)) ||
         (c.city && c.city.trim().toLowerCase() === cityName) ||
@@ -469,7 +469,6 @@ export default function CityAdminApp({ onSwitchToSuperAdmin }) {
           showToast(`Welcome to ${adminData.city_name} City Admin Portal!`);
         }}
         onGoToRegister={() => setAuthView('register')}
-        onSwitchToSuperAdmin={onSwitchToSuperAdmin}
       />
     );
   }

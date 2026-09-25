@@ -82,7 +82,7 @@ export default function App() {
   if (currentPortal === 'city_admin') {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', width: '100%' }}>
-        <CityAdminApp onSwitchToSuperAdmin={handleSwitchToSuperAdmin} />
+        <CityAdminApp />
       </div>
     );
   }
@@ -101,7 +101,6 @@ export default function App() {
       ) : (
         <SuperAdminLogin
           onLoginSuccess={handleSuperAdminLoginSuccess}
-          onSwitchToCityAdmin={handleSwitchToCityAdmin}
         />
       )}
     </div>
