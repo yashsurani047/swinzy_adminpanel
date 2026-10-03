@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../components/ui/StatusBadge';
 import RevenueAnalyticsChart from '../components/dashboard/RevenueAnalyticsChart';
+import FunnelSummaryCard from '../components/dashboard/FunnelSummaryCard';
 
 export default function DashboardView({
   adminUser,
@@ -136,6 +137,9 @@ export default function DashboardView({
         title="Revenue & Order Analytics"
         subtitle="Real-time financial performance across Today, Week, Month, and Year"
       />
+
+      {/* 🔻 Order Funnel Drop-off Summary Card */}
+      <FunnelSummaryCard onViewAnalytics={() => setActiveTab('user_analytics')} />
 
       {/* Address Requests Widget */}
       <div style={{

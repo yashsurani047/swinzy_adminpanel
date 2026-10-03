@@ -25,6 +25,7 @@ import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import AreaSurveysView from '../pages/AreaSurveysView';
+import UserAnalyticsView from '../pages/UserAnalyticsView';
 
 // Super Admin Specific Pages
 import CityAdminRequestsView from './pages/CityAdminRequestsView';
@@ -643,6 +644,12 @@ export default function SuperAdminApp({
                   orders={orders}
                   citiesList={citiesList}
                   searchQuery={searchQuery}
+                  onRefresh={() => fetchAllData(true)}
+                />
+              )}
+
+              {activeTab === 'user_analytics' && (
+                <UserAnalyticsView
                   onRefresh={() => fetchAllData(true)}
                 />
               )}

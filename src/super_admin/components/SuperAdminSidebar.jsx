@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  Compass
+  Compass,
+  Activity
 } from 'lucide-react';
 
 export default function SuperAdminSidebar({
@@ -63,6 +64,7 @@ export default function SuperAdminSidebar({
     { id: 'menu', label: 'Menu Items', icon: Utensils },
     { id: 'master_extras', label: 'Add Extras Items', icon: Layers },
     { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'user_analytics', label: 'User Analytics', icon: Activity },
     { id: 'subscriptions', label: 'Subscriptions', icon: Calendar },
     { id: 'cities', label: 'Cities & Regions', icon: MapPin },
     { id: 'area_surveys', label: 'Area Demand Surveys', icon: Compass },
