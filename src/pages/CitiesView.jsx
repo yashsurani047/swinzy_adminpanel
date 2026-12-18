@@ -40,7 +40,7 @@ export default function CitiesView({
       <div className="page-header">
         <div className="page-title">
           <h2>Serviceable Cities</h2>
-          <p>Manage cities, districts, and states where Tiffinzy services are active.</p>
+          <p>Manage cities, districts, and states where Swinzy services are active.</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
           <button className="btn-primary" onClick={() => setIsAddCityOpen(true)}>

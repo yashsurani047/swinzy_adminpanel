@@ -117,7 +117,7 @@ export default function AreaSurveysView({ scopedCity = null }) {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tiffinzy_area_surveys_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `swinzy_area_surveys_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -146,7 +146,7 @@ export default function AreaSurveysView({ scopedCity = null }) {
                 Area Demand Surveys
               </h1>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary, #6B7280)' }}>
-                Rapido-style service requests from unserviceable zones — analyze where consumers want Tiffinzy to expand next.
+                Rapido-style service requests from unserviceable zones — analyze where consumers want Swinzy to expand next.
               </p>
             </div>
           </div>
@@ -329,7 +329,7 @@ export default function AreaSurveysView({ scopedCity = null }) {
             border: '1px dashed var(--border-color, #E5E7EB)',
             color: '#6B7280'
           }}>
-            No area demand surveys recorded yet. Once users in unserviced areas tap "Request Tiffinzy", their locations and demand counts will display here.
+            No area demand surveys recorded yet. Once users in unserviced areas tap &quot;Request Swinzy&quot;, their locations and demand counts will display here.
           </div>
         ) : (
           <div style={{

@@ -162,12 +162,14 @@ export default function Sidebar({
 
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-logo">
-          <div className="logo-icon-bg">
-            <Utensils size={20} />
-          </div>
+          <img
+            src="/swinzy-logo.svg"
+            alt="Swinzy Logo"
+            style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0 }}
+          />
           {!isCollapsed && (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="logo-text">TIFFINZY</span>
+              <span className="logo-text">SWINZY</span>
               {currentPartner ? (
                 <span style={{ fontSize: '0.68rem', color: 'var(--primary-color)', fontWeight: '700', letterSpacing: '0.5px' }}>
                   {currentPartner.city.toUpperCase()} PARTNER

@@ -37,9 +37,9 @@ export default function App() {
   // Update Page Title based on the active website
   useEffect(() => {
     if (currentPortal === 'city_admin') {
-      document.title = 'Tiffinzy - City Admin Portal';
+      document.title = 'Swinzy - City Admin Portal';
     } else {
-      document.title = 'Tiffinzy - Super Admin Headquarters';
+      document.title = 'Swinzy - Super Admin Headquarters';
     }
   }, [currentPortal]);
 

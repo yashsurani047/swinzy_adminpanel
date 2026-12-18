@@ -66,13 +66,15 @@ export default function CityAdminSidebar({
 
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-logo">
-          <div className="logo-icon-bg" style={{ background: 'linear-gradient(135deg, #ea580c, #f97316)' }}>
-            <Building2 size={20} color="#fff" />
-          </div>
+          <img
+            src="/swinzy-logo.svg"
+            alt="Swinzy Logo"
+            style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, boxShadow: '0 4px 12px rgba(200, 6, 30, 0.35)' }}
+          />
           {!isCollapsed && (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="logo-text">TIFFINZY</span>
-              <span style={{ fontSize: '0.68rem', color: '#ea580c', fontWeight: '800', letterSpacing: '0.5px' }}>
+              <span className="logo-text">SWINZY</span>
+              <span style={{ fontSize: '0.68rem', color: '#fb923c', fontWeight: '800', letterSpacing: '0.5px' }}>
                 {currentCityAdmin?.city_name?.toUpperCase() || 'CITY'} ADMIN
               </span>
             </div>

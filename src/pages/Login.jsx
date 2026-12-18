@@ -193,7 +193,7 @@ export default function Login({ onLoginSuccess }) {
           <Building2 size={16} color="#fff" />
           <span style={{ fontSize: '0.85rem', fontWeight: '700', letterSpacing: '0.5px' }}>MULTI-TIER CITY GOVERNANCE</span>
         </div>
-        <h1>TIFFINZY</h1>
+        <h1>SWINZY</h1>
         <p style={{ fontSize: '1.05rem', lineHeight: '1.6', opacity: 0.95, maxWidth: '480px' }}>
           The Premier Homemade Food Delivery Network. Super Admin delegates city governance through a structured multi-round verification pipeline.
         </p>
@@ -538,7 +538,7 @@ export default function Login({ onLoginSuccess }) {
                 <>
                   <h2>Take City Responsibility</h2>
                   <p style={{ marginBottom: '16px', fontSize: '0.85rem' }}>
-                    Apply to represent Tiffinzy as the exclusive authorized administrative partner for your city.
+                    Apply to represent Swinzy as the exclusive authorized administrative partner for your city.
                   </p>
 
                   {appFormError && (

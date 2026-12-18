@@ -17,7 +17,7 @@ export default function LogoutModal({ isOpen, onClose, onConfirm }) {
         </div>
         <div className="modal-body">
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-            Are you sure you want to log out of the Tiffinzy Admin Dashboard?
+            Are you sure you want to log out of the Swinzy Admin Dashboard?
           </p>
         </div>
         <div className="modal-footer">

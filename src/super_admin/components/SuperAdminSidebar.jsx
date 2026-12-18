@@ -18,7 +18,6 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   Compass,
   Activity,
   UserX,
@@ -100,12 +99,14 @@ export default function SuperAdminSidebar({
 
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-logo">
-          <div className="logo-icon-bg">
-            <ShieldCheck size={20} color="#fff" />
-          </div>
+          <img
+            src="/swinzy-logo.svg"
+            alt="Swinzy Logo"
+            style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, boxShadow: '0 4px 12px rgba(200, 6, 30, 0.35)' }}
+          />
           {!isCollapsed && (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span className="logo-text">TIFFINZY</span>
+              <span className="logo-text">SWINZY</span>
               <span style={{ fontSize: '0.64rem', color: '#a5b4fc', fontWeight: '800', letterSpacing: '0.8px' }}>
                 SUPER ADMIN HQ
               </span>

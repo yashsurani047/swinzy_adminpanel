@@ -49,11 +49,16 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
   return (
     <div className="auth-container">
       <div className="auth-panel-left" style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #6200ee 100%)' }}>
+        <img
+          src="/swinzy-logo.svg"
+          alt="Swinzy Logo"
+          style={{ width: 72, height: 72, borderRadius: 18, marginBottom: '20px', boxShadow: '0 12px 28px rgba(0, 0, 0, 0.28)' }}
+        />
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255, 255, 255, 0.15)', padding: '6px 14px', borderRadius: '20px', marginBottom: '20px', backdropFilter: 'blur(10px)' }}>
           <ShieldCheck size={16} color="#fff" />
           <span style={{ fontSize: '0.85rem', fontWeight: '800', letterSpacing: '0.5px' }}>MASTER SUPER ADMIN PORTAL</span>
         </div>
-        <h1>TIFFINZY HQ</h1>
+        <h1>SWINZY HQ</h1>
         <p style={{ fontSize: '1.1rem', lineHeight: '1.6', opacity: 0.95, maxWidth: '460px' }}>
           Global Headquarters Platform. Manage all platform operations, review City Admin requests, delegate city jurisdictions, and analyze statewide network performance.
         </p>
