@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { cityAdminService } from '../services/cityAdminService';
+import { computePlatformStats } from '../utils/analyticsUtils';
 
 // Layout & UI
 import CityAdminSidebar from './components/CityAdminSidebar';
@@ -24,6 +25,7 @@ import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
+import UserAnalyticsView from '../pages/UserAnalyticsView';
 
 // Modals
 import VendorDetailModal from '../components/modals/VendorDetailModal';
@@ -55,6 +57,7 @@ export default function CityAdminApp() {
   const [addressRequests, setAddressRequests] = useState([]);
   const [vendorDocuments, setVendorDocuments] = useState([]);
   const [accountDeletionRequests, setAccountDeletionRequests] = useState([]);
+  const [dailyDeliverySummary, setDailyDeliverySummary] = useState(null);
 
   // Loading States
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -150,6 +153,17 @@ export default function CityAdminApp() {
           setAccountDeletionRequests(d.data || []);
         }
       } catch (e) { console.error('Failed to load deletion requests:', e); }
+
+      // 9. Fetch Today's Daily Delivery / Rider Duty Summary
+      try {
+        const res = await apiFetch('/orders/daily-delivery/today-summary/');
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.status === 'success') {
+            setDailyDeliverySummary(d);
+          }
+        }
+      } catch (e) { console.error('Failed to load daily delivery summary:', e); }
 
     } catch (err) {
       showToast('Error syncing city data', 'error');
@@ -282,26 +296,15 @@ export default function CityAdminApp() {
       });
   }, [customers, cityName, cityCustomerUserIds, cityOrders, citySubscriptions, currentCityAdmin]);
 
-  // Calculate City Specific Stats
-  const cityStats = useMemo(() => {
-    let revenue = 0;
-    let validOrdersCount = 0;
-    cityOrders.forEach(o => {
-      const status = (o.order_status || o.status || '').toLowerCase();
-      if (status !== 'cancelled' && status !== 'rejected' && status !== 'failed') {
-        validOrdersCount++;
-        if (o.total_amount) revenue += parseFloat(o.total_amount) || 0;
-      }
-    });
-
-    return {
-      totalUsers: cityCustomers.length || Math.round(cityOrders.length * 0.8),
-      totalOrders: validOrdersCount,
-      totalItems: cityItems.length,
-      activeVendors: cityVendors.filter(v => v.is_active).length || cityVendors.length,
-      totalRevenue: revenue
-    };
-  }, [cityOrders, cityCustomers, cityItems, cityVendors]);
+  // Calculate City Specific Stats (including Vendors, Consumers, Riders & 13% Portal Commission)
+  const cityStats = useMemo(() => computePlatformStats({
+    customers: cityCustomers,
+    vendors: cityVendors,
+    orders: cityOrders,
+    items: cityItems,
+    subscriptions: citySubscriptions,
+    dailyDeliverySummary,
+  }), [cityCustomers, cityVendors, cityOrders, cityItems, citySubscriptions, dailyDeliverySummary]);
 
   // Permission Check Helper
   const checkAuthority = (permId, actionName) => {
@@ -572,10 +575,24 @@ export default function CityAdminApp() {
                   stats={cityStats}
                   orders={cityOrders}
                   vendors={cityVendors}
+                  customers={cityCustomers}
                   addressRequests={cityAddressRequests}
                   onRefresh={() => fetchCityData(true)}
                   setActiveTab={setActiveTab}
                   handleAddressRequestAction={handleAddressRequestAction}
+                />
+              )}
+
+              {activeTab === 'user_analytics' && (
+                <UserAnalyticsView
+                  stats={cityStats}
+                  customers={cityCustomers}
+                  vendors={cityVendors}
+                  orders={cityOrders}
+                  subscriptions={citySubscriptions}
+                  dailyDeliverySummary={dailyDeliverySummary}
+                  onRefresh={() => fetchCityData(true)}
+                  cityScope={currentCityAdmin.city_name}
                 />
               )}
 
@@ -614,6 +631,7 @@ export default function CityAdminApp() {
               {activeTab === 'customers' && (
                 <CustomersView
                   customers={cityCustomers}
+                  orders={cityOrders}
                   searchQuery={searchQuery}
                   onRefresh={() => fetchCityData(true)}
                   cityScope={currentCityAdmin.city_name}

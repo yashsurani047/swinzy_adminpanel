@@ -3,6 +3,7 @@ import { RefreshCw, LayoutGrid, List, Mail, Phone, MapPin, Store } from 'lucide-
 import Pagination from '../components/ui/Pagination';
 import StatusBadge from '../components/ui/StatusBadge';
 import { getAllAvailableCities } from '../utils/cityUtils';
+import { computeCommissionBreakdown } from '../utils/analyticsUtils';
 
 export default function VendorsView({
   vendors = [],
@@ -192,7 +193,7 @@ export default function VendorsView({
                   <th style={{ minWidth: '220px' }}>Kitchen & Vendor Name</th>
                   <th style={{ minWidth: '200px' }}>Contact</th>
                   <th style={{ minWidth: '160px' }}>Address</th>
-                  <th style={{ minWidth: '140px' }}>Total Earnings</th>
+                  <th style={{ minWidth: '170px' }}>Net Earned (After 13%)</th>
                   <th style={{ minWidth: '120px' }}>Orders / Subs</th>
                   <th style={{ minWidth: '100px' }}>Status</th>
                   <th style={{ minWidth: '90px', textAlign: 'right' }}>Actions</th>
@@ -241,20 +242,30 @@ export default function VendorsView({
                         {vendor.city ? `${vendor.city}, ${vendor.state || ''}` : 'Address not listed'}
                       </td>
                       <td>
-                        <span style={{
-                          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                          color: '#ffffff',
-                          padding: '6px 14px',
-                          borderRadius: '20px',
-                          fontWeight: '800',
-                          fontSize: '0.95rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          boxShadow: '0 2px 5px rgba(16, 185, 129, 0.25)'
-                        }}>
-                          ₹{Math.round(vendor.total_earnings || 0).toLocaleString('en-IN')}
-                        </span>
+                        {(() => {
+                          const { gross, commission, netEarned } = computeCommissionBreakdown(vendor.total_earnings || 0);
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                              <span style={{
+                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                color: '#ffffff',
+                                padding: '5px 12px',
+                                borderRadius: '20px',
+                                fontWeight: '800',
+                                fontSize: '0.88rem',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                width: 'fit-content',
+                                boxShadow: '0 2px 5px rgba(16, 185, 129, 0.22)'
+                              }}>
+                                Net: ₹{Math.round(netEarned).toLocaleString('en-IN')}
+                              </span>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+                                Gross ₹{Math.round(gross).toLocaleString('en-IN')} • -₹{Math.round(commission).toLocaleString('en-IN')} (13%)
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td style={{ fontWeight: '700', fontSize: '0.9rem' }}>
                         {vendor.total_orders || 0} / {vendor.active_subscriptions_count || 0}
@@ -367,10 +378,18 @@ export default function VendorsView({
                   </div>
 
                   <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
-                      <span style={{ fontSize: '0.65rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Earnings</span>
-                      <span style={{ fontSize: '1.1rem', fontWeight: '900' }}>₹{Math.round(vendor.total_earnings || 0).toLocaleString('en-IN')}</span>
-                    </div>
+                    {(() => {
+                      const { gross, commission, netEarned } = computeCommissionBreakdown(vendor.total_earnings || 0);
+                      return (
+                        <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff', padding: '8px 12px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
+                          <span style={{ fontSize: '0.65rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Net Earned (87%)</span>
+                          <span style={{ fontSize: '1.08rem', fontWeight: '900' }}>₹{Math.round(netEarned).toLocaleString('en-IN')}</span>
+                          <span style={{ fontSize: '0.65rem', opacity: 0.9, display: 'block' }}>
+                            Gross ₹{Math.round(gross).toLocaleString('en-IN')} • -₹{Math.round(commission).toLocaleString('en-IN')} (13%)
+                          </span>
+                        </div>
+                      );
+                    })()}
                     <div style={{ background: '#f1f5f9', padding: '8px 12px', borderRadius: '8px' }}>
                       <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Orders / Subs</span>
                       <span style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--text-main)' }}>{vendor.total_orders || 0} / {vendor.active_subscriptions_count || 0}</span>

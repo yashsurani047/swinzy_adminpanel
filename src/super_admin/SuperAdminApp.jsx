@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { cityAdminService } from '../services/cityAdminService';
+import { computePlatformStats } from '../utils/analyticsUtils';
 
 // Layout & UI
 import SuperAdminSidebar from './components/SuperAdminSidebar';
@@ -219,105 +220,16 @@ export default function SuperAdminApp({
   }, [fetchAllData]);
 
   // Global Platform Stats
-  const globalStats = useMemo(() => {
-    let revenue = 0;
-    let validOrdersCount = 0;
-    let cancelledOrdersCount = 0;
-    let deliveredOrdersCount = 0;
-    let outForDeliveryCount = 0;
-    let totalPlatformFees = 0;
-    let totalHandlingFees = 0;
-    let totalGst = 0;
-    let totalDiscounts = 0;
-
-    orders.forEach(o => {
-      const status = (o.order_status || o.status || '').toLowerCase();
-      if (status !== 'cancelled' && status !== 'rejected' && status !== 'failed') {
-        validOrdersCount++;
-        revenue += parseFloat(o.total_amount) || 0;
-        totalPlatformFees += parseFloat(o.platform_fee) || 0;
-        totalHandlingFees += parseFloat(o.handling_fee) || 0;
-        totalGst += parseFloat(o.gst_amount) || 0;
-        totalDiscounts += parseFloat(o.discount_amount) || 0;
-        if (status === 'delivered' || status === 'completed') deliveredOrdersCount++;
-        if (status === 'out_for_delivery') outForDeliveryCount++;
-      } else {
-        cancelledOrdersCount++;
-      }
-    });
-
-    const verifiedUsers = customers.filter(u => u.is_verified).length;
-    const activeUsers = customers.filter(u => u.status === 1).length;
-    const payingUsers = customers.filter(u => (u.orders_count || 0) > 0 || (parseFloat(u.total_spent) || 0) > 0).length;
-    const customerReportedSpend = customers.reduce((sum, u) => sum + (parseFloat(u.total_spent) || 0), 0);
-    const totalUserSpend = customerReportedSpend > 0 ? customerReportedSpend : revenue;
-
-    const totalVendors = vendors.length;
-    const activeVendors = vendors.filter(v => v.is_active && !v.is_paused).length;
-    const verifiedVendors = vendors.filter(v => v.is_verified).length;
-    const pausedVendors = vendors.filter(v => v.is_paused).length;
-    const tiffinVendors = vendors.filter(v => (v.type || v.vendor_type || 'Tiffin') === 'Tiffin').length;
-    const diningVendors = vendors.filter(v => (v.type || v.vendor_type) === 'Dining').length;
-    const totalVendorEarnings = vendors.reduce((sum, v) => sum + (parseFloat(v.total_earnings) || 0), 0);
-    const totalVendorWalletBalance = vendors.reduce((sum, v) => sum + (parseFloat(v.wallet_balance) || 0), 0);
-
-    // Riders in Swinzy operate through Tiffin delivery/kitchen accounts & daily duty dispatches
-    const activeTiffinRiders = vendors.filter(
-      v => (v.type || v.vendor_type || 'Tiffin') === 'Tiffin' && v.is_active
-    ).length;
-    const onDutyRiders = Math.max(
-      outForDeliveryCount,
-      dailyDeliverySummary?.out_for_delivery || 0
-    );
-
-    const activeSubscriptions = subscriptions.filter(s => (s.status || '').toLowerCase() === 'active' && !s.is_paused).length;
-    const pausedSubscriptions = subscriptions.filter(s => s.is_paused || (s.status || '').toLowerCase() === 'paused').length;
-    const subscriptionRevenue = subscriptions
-      .filter(s => (s.status || '').toLowerCase() !== 'cancelled')
-      .reduce((sum, s) => sum + (parseFloat(s.total_amount) || 0), 0);
-
-    return {
-      totalUsers: customers.length,
-      verifiedUsers,
-      activeUsers,
-      payingUsers,
-      totalUserSpend,
-      avgSpendPerUser: customers.length > 0 ? totalUserSpend / customers.length : 0,
-      avgSpendPerPayingUser: payingUsers > 0 ? totalUserSpend / payingUsers : 0,
-      totalOrders: validOrdersCount,
-      allOrdersCount: orders.length,
-      cancelledOrdersCount,
-      deliveredOrdersCount,
-      outForDeliveryCount,
-      totalItems: items.length,
-      verifiedItems: items.filter(i => i.is_verified).length,
-      totalVendors,
-      activeVendors,
-      verifiedVendors,
-      pausedVendors,
-      tiffinVendors,
-      diningVendors,
-      totalVendorEarnings,
-      totalVendorWalletBalance,
-      totalRiders: tiffinVendors,
-      activeRiders: activeTiffinRiders,
-      onDutyRiders,
-      deliveredToday: dailyDeliverySummary?.delivered_today || 0,
-      totalRevenue: revenue,
-      avgOrderValue: validOrdersCount > 0 ? revenue / validOrdersCount : 0,
-      totalPlatformFees,
-      totalHandlingFees,
-      totalGst,
-      totalDiscounts,
-      totalSubscriptions: subscriptions.length,
-      activeSubscriptions,
-      pausedSubscriptions,
-      subscriptionRevenue,
-      totalCities: citiesList.length,
-      activeCities: citiesList.filter(c => c.is_active !== false).length,
-      approvedCityAdmins: cityAdminsTable.filter(a => a.is_approved).length,
-    };
-  }, [customers, orders, items, vendors, subscriptions, citiesList, cityAdminsTable, dailyDeliverySummary]);
+  const globalStats = useMemo(() => computePlatformStats({
+    customers,
+    vendors,
+    orders,
+    items,
+    subscriptions,
+    citiesList,
+    cityAdminsTable,
+    dailyDeliverySummary,
+  }), [customers, orders, items, vendors, subscriptions, citiesList, cityAdminsTable, dailyDeliverySummary]);
 
   // Request Analysis & Approval Handlers
   const handleOpenAnalysisModal = (request) => {

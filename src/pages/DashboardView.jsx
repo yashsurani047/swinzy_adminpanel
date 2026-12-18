@@ -52,7 +52,7 @@ export default function DashboardView({
 
   const kpiCards = [
     {
-      label: 'Total Users',
+      label: 'Total Consumers',
       value: (stats.totalUsers || 0).toLocaleString('en-IN'),
       sub: `${stats.verifiedUsers || 0} verified • ${stats.payingUsers || 0} paying`,
       icon: Users,
@@ -61,7 +61,7 @@ export default function DashboardView({
       tab: 'customers'
     },
     {
-      label: 'Total Amount Spent',
+      label: 'Consumer Spend (Gross)',
       value: formatCurrency(stats.totalUserSpend || stats.totalRevenue),
       sub: `Avg ${formatCurrency(stats.avgSpendPerUser)} / user • ${formatCurrency(stats.avgOrderValue)} AOV`,
       icon: Wallet,
@@ -79,7 +79,7 @@ export default function DashboardView({
       tab: 'vendors'
     },
     {
-      label: 'Delivery Riders / Fleet',
+      label: 'Total Riders / Fleet',
       value: (stats.totalRiders || 0).toLocaleString('en-IN'),
       sub: `${stats.activeRiders || 0} active fleet • ${stats.onDutyRiders || 0} out for delivery`,
       icon: Bike,
@@ -88,19 +88,19 @@ export default function DashboardView({
       tab: 'user_analytics'
     },
     {
-      label: 'Total Orders',
-      value: (stats.totalOrders || 0).toLocaleString('en-IN'),
-      sub: `${stats.deliveredOrdersCount || 0} delivered • ${stats.cancelledOrdersCount || 0} cancelled`,
-      icon: ShoppingBag,
+      label: 'Portal Commission (13%)',
+      value: formatCurrency(stats.portalCommissionFromVendors ?? stats.portalCommissionAmount ?? 0),
+      sub: `13% fee on ${formatCurrency(stats.totalVendorEarnings || stats.totalRevenue)} gross`,
+      icon: Award,
       accent: '#8b5cf6',
       bg: 'rgba(139, 92, 246, 0.12)',
-      tab: 'orders'
+      tab: 'user_analytics'
     },
     {
-      label: 'Vendor Earnings',
-      value: formatCurrency(stats.totalVendorEarnings || stats.totalRevenue),
-      sub: `Wallet bal: ${formatCurrency(stats.totalVendorWalletBalance)}`,
-      icon: Award,
+      label: 'Net Earned (After 13%)',
+      value: formatCurrency(stats.netVendorEarningsAfterCommission ?? stats.netRevenueAfterCommission ?? 0),
+      sub: `87% partner payout • Wallet: ${formatCurrency(stats.totalVendorWalletBalance)}`,
+      icon: ShoppingBag,
       accent: '#ec4899',
       bg: 'rgba(236, 72, 153, 0.12)',
       tab: 'user_analytics'
@@ -338,11 +338,11 @@ export default function DashboardView({
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--primary-color)', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatCurrency(v.total_earnings)}
+                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                      Net: {formatCurrency((parseFloat(v.total_earnings) || 0) * 0.87)}
                     </div>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                      Wallet: {formatCurrency(v.wallet_balance)}
+                      Gross: {formatCurrency(v.total_earnings)} • 13% cut
                     </div>
                   </div>
                 </div>

@@ -15,7 +15,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Building2,
-  UserX
+  UserX,
+  Activity
 } from 'lucide-react';
 
 export default function CityAdminSidebar({
@@ -41,6 +42,7 @@ export default function CityAdminSidebar({
 
   const navItems = [
     { id: 'dashboard', label: 'City Dashboard', icon: LayoutDashboard },
+    { id: 'user_analytics', label: 'City Analytics & Data', icon: Activity },
     { id: 'orders', label: 'City Orders', icon: ShoppingBag, permission: 'can_manage_orders' },
     { id: 'vendors', label: 'City Kitchens', icon: Store, permission: 'can_manage_vendors' },
     { id: 'menu', label: 'Menu Dishes', icon: Utensils, permission: 'can_manage_menu' },

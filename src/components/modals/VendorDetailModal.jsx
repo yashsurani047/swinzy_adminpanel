@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Mail, Phone, MapPin } from 'lucide-react';
+import { computeCommissionBreakdown } from '../../utils/analyticsUtils';
 
 export default function VendorDetailModal({
   selectedVendor,
@@ -43,25 +44,38 @@ export default function VendorDetailModal({
             </div>
 
             <div>
-              <h4 className="detail-section-title">Earning & Performance Summary</h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', padding: '12px 0' }}>
-                <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
-                  <span style={{ fontSize: '0.75rem', opacity: 0.9, fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Total Earnings</span>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginTop: '4px' }}>₹{Math.round(selectedVendor.total_earnings || 0).toLocaleString('en-IN')}</h3>
-                </div>
-                <div style={{ background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
-                  <span style={{ fontSize: '0.75rem', opacity: 0.9, fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Wallet Balance</span>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginTop: '4px' }}>₹{selectedVendor.wallet_balance?.toLocaleString('en-IN') || 0}</h3>
-                </div>
-                <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '14px', borderRadius: '10px' }}>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Total Orders</span>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginTop: '4px', color: 'var(--text-main)' }}>{selectedVendor.total_orders || 0}</h3>
-                </div>
-                <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '14px', borderRadius: '10px' }}>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase', display: 'block' }}>Active Subscriptions</span>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginTop: '4px', color: 'var(--text-main)' }}>{selectedVendor.active_subscriptions_count || 0}</h3>
-                </div>
-              </div>
+              <h4 className="detail-section-title">Earning & 13% Commission Summary</h4>
+              {(() => {
+                const { gross, commission, netEarned } = computeCommissionBreakdown(selectedVendor.total_earnings || 0);
+                return (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '12px', padding: '12px 0' }}>
+                    <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
+                      <span style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Net Earned (87%)</span>
+                      <h3 style={{ fontSize: '1.35rem', fontWeight: '800', marginTop: '4px' }}>₹{Math.round(netEarned).toLocaleString('en-IN')}</h3>
+                    </div>
+                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '14px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Portal Fee (13%)</span>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '800', marginTop: '4px' }}>-₹{Math.round(commission).toLocaleString('en-IN')}</h3>
+                    </div>
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '14px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Gross Earnings</span>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '800', marginTop: '4px', color: 'var(--text-main)' }}>₹{Math.round(gross).toLocaleString('en-IN')}</h3>
+                    </div>
+                    <div style={{ background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', color: '#fff', padding: '14px', borderRadius: '10px', boxShadow: 'var(--shadow-sm)' }}>
+                      <span style={{ fontSize: '0.72rem', opacity: 0.9, fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Wallet Balance</span>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '800', marginTop: '4px' }}>₹{selectedVendor.wallet_balance?.toLocaleString('en-IN') || 0}</h3>
+                    </div>
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '14px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Total Orders</span>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginTop: '4px', color: 'var(--text-main)' }}>{selectedVendor.total_orders || 0}</h3>
+                    </div>
+                    <div style={{ background: '#f8fafc', border: '1px solid var(--border-color)', padding: '14px', borderRadius: '10px' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', display: 'block' }}>Active Subs</span>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginTop: '4px', color: 'var(--text-main)' }}>{selectedVendor.active_subscriptions_count || 0}</h3>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             <div>

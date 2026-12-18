@@ -7,9 +7,10 @@ import {
   TrendingDown, Users, ShoppingCart, CreditCard, AlertTriangle,
   RefreshCw, Clock, Activity, ArrowRight, ChevronDown, ChevronUp,
   MousePointerClick, Store, Bike, Wallet, ShoppingBag, Calendar,
-  Download, Search, Award, MapPin, CheckCircle2
+  Download, Search, Award, CheckCircle2, Percent
 } from 'lucide-react';
 import { FUNNEL_STAGES, getMockFunnelData, fetchFunnelData } from '../services/analyticsService';
+import { computeCommissionBreakdown, PORTAL_COMMISSION_RATE } from '../utils/analyticsUtils';
 
 // ─── helpers ──────────────────────────────────────────────
 function fmtCurrency(val) {
@@ -94,11 +95,14 @@ export default function UserAnalyticsView({
   citiesList = [],
   cityAdminsTable = [],
   dailyDeliverySummary = null,
+  cityScope = null,
   onRefresh
 }) {
   const [activeSubTab, setActiveSubTab] = useState('platform'); // 'platform' | 'funnel'
+  const [directoryFilter, setDirectoryFilter] = useState('all'); // 'all' | 'vendors' | 'consumers' | 'riders'
   const [customerSearch, setCustomerSearch] = useState('');
   const [vendorSearch, setVendorSearch] = useState('');
+  const [riderSearch, setRiderSearch] = useState('');
 
   // Funnel State
   const [data, setData] = useState(null);
@@ -128,7 +132,7 @@ export default function UserAnalyticsView({
     const ensure = (rawCity) => {
       const key = (rawCity || 'Unassigned').trim() || 'Unassigned';
       if (!map.has(key)) {
-        map.set(key, { city: key, revenue: 0, orders: 0, vendors: 0 });
+        map.set(key, { city: key, revenue: 0, netRevenue: 0, commission: 0, orders: 0, vendors: 0 });
       }
       return map.get(key);
     };
@@ -141,16 +145,20 @@ export default function UserAnalyticsView({
     orders.forEach(o => {
       const st = (o.order_status || o.status || '').toLowerCase();
       if (st === 'cancelled' || st === 'rejected' || st === 'failed') return;
-      const cityName = o.delivery_city && o.delivery_city !== 'N/A' ? o.delivery_city : 'Unassigned';
+      const cityName = o.delivery_city && o.delivery_city !== 'N/A' ? o.delivery_city : (cityScope || 'Unassigned');
       const entry = ensure(cityName);
+      const amt = parseFloat(o.total_amount) || 0;
+      const { commission, netEarned } = computeCommissionBreakdown(amt);
       entry.orders += 1;
-      entry.revenue += parseFloat(o.total_amount) || 0;
+      entry.revenue += amt;
+      entry.commission += commission;
+      entry.netRevenue += netEarned;
     });
 
     return Array.from(map.values())
       .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders)
       .slice(0, 8);
-  }, [orders, vendors]);
+  }, [orders, vendors, cityScope]);
 
   const orderStatusData = useMemo(() => {
     const counts = {};
@@ -191,7 +199,8 @@ export default function UserAnalyticsView({
         return (
           (c.name || '').toLowerCase().includes(q) ||
           (c.phone || '').toLowerCase().includes(q) ||
-          (c.email || '').toLowerCase().includes(q)
+          (c.email || '').toLowerCase().includes(q) ||
+          (c.city || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => (parseFloat(b.total_spent) || 0) - (parseFloat(a.total_spent) || 0));
@@ -206,11 +215,49 @@ export default function UserAnalyticsView({
           (v.restaurant_name || '').toLowerCase().includes(q) ||
           (v.name || '').toLowerCase().includes(q) ||
           (v.city || '').toLowerCase().includes(q) ||
+          (v.email || '').toLowerCase().includes(q) ||
           (v.phone || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => (parseFloat(b.total_earnings) || 0) - (parseFloat(a.total_earnings) || 0));
   }, [vendors, vendorSearch]);
+
+  const ridersSource = useMemo(() => {
+    if (Array.isArray(stats.ridersList) && stats.ridersList.length > 0) {
+      return stats.ridersList;
+    }
+    return vendors
+      .filter(v => (v.type || v.vendor_type || 'Tiffin') === 'Tiffin')
+      .map(v => {
+        const gross = parseFloat(v.total_earnings) || 0;
+        const { commission, netEarned } = computeCommissionBreakdown(gross);
+        return {
+          ...v,
+          rider_name: v.name || v.restaurant_name || `Rider #${v.id}`,
+          hub_name: v.restaurant_name || v.kitchen_name || v.name || 'Tiffin Hub',
+          active_dispatches: 0,
+          gross_earned: gross,
+          portal_commission: commission,
+          net_earned: netEarned,
+        };
+      });
+  }, [stats.ridersList, vendors]);
+
+  const sortedRiders = useMemo(() => {
+    const q = riderSearch.trim().toLowerCase();
+    return [...ridersSource]
+      .filter(r => {
+        if (!q) return true;
+        return (
+          (r.rider_name || '').toLowerCase().includes(q) ||
+          (r.hub_name || '').toLowerCase().includes(q) ||
+          (r.phone || '').toLowerCase().includes(q) ||
+          (r.email || '').toLowerCase().includes(q) ||
+          (r.city || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (b.gross_earned || 0) - (a.gross_earned || 0));
+  }, [ridersSource, riderSearch]);
 
   // ── Funnel Calculations ──
   const funnelRows = useMemo(() => {
@@ -228,13 +275,21 @@ export default function UserAnalyticsView({
   const funnelChartData = funnelRows.map(r => ({ name: r.label, users: r.count, fill: r.color }));
   const dailyData = data?.daily_events || [];
 
+  const grossBase = stats.totalVendorEarnings ?? stats.totalRevenue ?? 0;
+  const portalCommissionTotal = stats.portalCommissionFromVendors ?? (grossBase * PORTAL_COMMISSION_RATE);
+  const netEarnedTotal = stats.netVendorEarningsAfterCommission ?? (grossBase - portalCommissionTotal);
+
   return (
     <div>
       {/* ── Header ── */}
       <div className="page-header">
         <div className="page-title">
-          <h2>Platform & User Analytics</h2>
-          <p>Complete breakdown of users, vendors, delivery riders, customer spending, city revenue, and conversion funnels.</p>
+          <h2>{cityScope ? `${cityScope} Analytics & Personal Data` : 'Platform & User Analytics'}</h2>
+          <p>
+            {cityScope
+              ? `Vendors, consumers, riders, personal contact details, and net earnings after 13% portal commission in ${cityScope}.`
+              : 'Complete breakdown of vendors, consumers, riders, personal details, spending, and net earnings after 13% portal commission.'}
+          </p>
         </div>
 
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -245,7 +300,7 @@ export default function UserAnalyticsView({
               onClick={() => setActiveSubTab('platform')}
             >
               <Wallet size={15} />
-              <span>Platform & Spend</span>
+              <span>Vendors, Consumers & Riders</span>
             </button>
             <button
               type="button"
@@ -271,75 +326,113 @@ export default function UserAnalyticsView({
       </div>
 
       {/* ═══════════════════════════════════════════════════════
-          TAB 1: PLATFORM, USERS, VENDORS, RIDERS & SPEND
+          TAB 1: PLATFORM, VENDORS, CONSUMERS, RIDERS & 13% COMMISSION
       ════════════════════════════════════════════════════════ */}
       {activeSubTab === 'platform' && (
         <div>
+          {/* 13% Portal Commission Financial Settlement Banner */}
+          <div className="card-section" style={{
+            background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%)',
+            color: '#ffffff',
+            border: 'none',
+            padding: '22px 26px',
+            marginBottom: '20px'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20 }}>
+              <div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.14)', padding: '4px 12px', borderRadius: 20, fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.6px', textTransform: 'uppercase', marginBottom: 8 }}>
+                  <Percent size={13} /> Portal Commission Policy: 13% Decided
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, fontFamily: 'var(--font-heading)' }}>
+                  {cityScope ? `${cityScope} Earnings After 13% Commission` : 'Platform Earnings After 13% Commission'}
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.78)' }}>
+                  Gross Vendor/Order Volume minus 13% portal fee = 87% net partner earnings
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: 'rgba(255,255,255,0.7)', fontWeight: 700 }}>Gross Earned</div>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{fmtCurrency(grossBase)}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#fde68a', fontWeight: 700 }}>Portal Cut (13%)</div>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#fde68a', fontVariantNumeric: 'tabular-nums' }}>-{fmtCurrency(portalCommissionTotal)}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.6px', color: '#6ee7b7', fontWeight: 700 }}>Net Earned (87%)</div>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#6ee7b7', fontVariantNumeric: 'tabular-nums' }}>{fmtCurrency(netEarnedTotal)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Primary Executive KPI Grid */}
           <div className="kpi-grid-modern">
             <KpiCard
+              icon={Store}
+              label="Total Vendors"
+              value={(stats.totalVendors ?? vendors.length).toLocaleString('en-IN')}
+              sub={`${stats.activeVendors || 0} active • ${stats.verifiedVendors || 0} verified (${stats.tiffinVendors || 0} Tiffin, ${stats.diningVendors || 0} Dining)`}
+              color="#f59e0b"
+              iconBg="rgba(245,158,11,0.12)"
+            />
+            <KpiCard
               icon={Users}
-              label="Total Users"
-              value={(stats.totalUsers || customers.length).toLocaleString('en-IN')}
+              label="Total Consumers"
+              value={(stats.totalUsers ?? customers.length).toLocaleString('en-IN')}
               sub={`${stats.verifiedUsers || 0} verified • ${stats.payingUsers || 0} paying (${pct(stats.payingUsers || 0, stats.totalUsers || 1)}%)`}
               color="#6366f1"
               iconBg="rgba(99,102,241,0.12)"
             />
             <KpiCard
-              icon={Wallet}
-              label="Total User Spend"
-              value={fmtCurrency(stats.totalUserSpend || 0)}
-              sub={`Avg ${fmtCurrency(stats.avgSpendPerUser || 0)}/user • ${fmtCurrency(stats.avgSpendPerPayingUser || 0)}/buyer`}
-              color="#10b981"
-              iconBg="rgba(16,185,129,0.12)"
-            />
-            <KpiCard
-              icon={Store}
-              label="Total Vendors"
-              value={(stats.totalVendors || vendors.length).toLocaleString('en-IN')}
-              sub={`${stats.activeVendors || 0} active • ${stats.tiffinVendors || 0} Tiffin • ${stats.diningVendors || 0} Dining`}
-              color="#f59e0b"
-              iconBg="rgba(245,158,11,0.12)"
-            />
-            <KpiCard
               icon={Bike}
               label="Total Riders / Fleet"
-              value={(stats.totalRiders || 0).toLocaleString('en-IN')}
-              sub={`${stats.activeRiders || 0} active fleet • ${stats.onDutyRiders || 0} on duty • ${stats.deliveredToday || 0} delivered today`}
+              value={(stats.totalRiders ?? ridersSource.length).toLocaleString('en-IN')}
+              sub={`${stats.activeRiders || 0} active fleet • ${stats.onDutyRiders || 0} out for delivery • ${stats.deliveredToday || 0} delivered today`}
               color="#0ea5e9"
               iconBg="rgba(14,165,233,0.12)"
             />
             <KpiCard
-              icon={ShoppingBag}
-              label="Gross Order Revenue"
-              value={fmtCurrency(stats.totalRevenue || 0)}
-              sub={`${stats.totalOrders || 0} valid orders • AOV ${fmtCurrency(stats.avgOrderValue || 0)}`}
+              icon={Wallet}
+              label="Total Consumer Spend"
+              value={fmtCurrency(stats.totalUserSpend || stats.totalRevenue || 0)}
+              sub={`Avg ${fmtCurrency(stats.avgSpendPerUser || 0)}/consumer • ${fmtCurrency(stats.avgSpendPerPayingUser || 0)}/buyer`}
+              color="#10b981"
+              iconBg="rgba(16,185,129,0.12)"
+            />
+            <KpiCard
+              icon={Percent}
+              label="Portal Commission (13%)"
+              value={fmtCurrency(portalCommissionTotal)}
+              sub={`13% of ${fmtCurrency(grossBase)} gross earnings`}
               color="#8b5cf6"
               iconBg="rgba(139,92,246,0.12)"
             />
             <KpiCard
               icon={Award}
-              label="Vendor Earnings & Wallets"
-              value={fmtCurrency(stats.totalVendorEarnings || 0)}
-              sub={`Wallet balance held: ${fmtCurrency(stats.totalVendorWalletBalance || 0)}`}
+              label="Net Partner Earned (87%)"
+              value={fmtCurrency(netEarnedTotal)}
+              sub={`Wallet held: ${fmtCurrency(stats.totalVendorWalletBalance || 0)}`}
+              color="#059669"
+              iconBg="rgba(5,150,105,0.12)"
+            />
+            <KpiCard
+              icon={ShoppingBag}
+              label="Orders & AOV"
+              value={(stats.totalOrders || 0).toLocaleString('en-IN')}
+              sub={`${stats.deliveredOrdersCount || 0} delivered • AOV ${fmtCurrency(stats.avgOrderValue || 0)}`}
               color="#ec4899"
               iconBg="rgba(236,72,153,0.12)"
             />
             <KpiCard
               icon={Calendar}
-              label="Subscriptions"
+              label="Subscriptions & Fees"
               value={`${stats.activeSubscriptions || 0} Active`}
-              sub={`${stats.totalSubscriptions || subscriptions.length} total • ${fmtCurrency(stats.subscriptionRevenue || 0)} value`}
+              sub={`${stats.totalSubscriptions || subscriptions.length} total • ${fmtCurrency(stats.subscriptionRevenue || 0)} value • ${citiesList.length || 1} cities${cityAdminsTable.length ? ` • ${cityAdminsTable.filter(a => a.is_approved).length} admins` : ''}`}
               color="#14b8a6"
               iconBg="rgba(20,184,166,0.12)"
-            />
-            <KpiCard
-              icon={MapPin}
-              label="Platform Fees & Coverage"
-              value={fmtCurrency((stats.totalPlatformFees || 0) + (stats.totalHandlingFees || 0) + (stats.totalGst || 0))}
-              sub={`Discounts: ${fmtCurrency(stats.totalDiscounts || 0)} • ${citiesList.length} cities • ${cityAdminsTable.filter(a => a.is_approved).length} admins`}
-              color="#f97316"
-              iconBg="rgba(249,115,22,0.12)"
             />
           </div>
 
@@ -368,7 +461,7 @@ export default function UserAnalyticsView({
                     Live Rider & Subscription Delivery Pulse ({dailyDeliverySummary.date})
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Delivery partners operate via Tiffin vendor accounts & daily duty dispatches
+                    Delivery riders operate via Tiffin vendor accounts & daily duty dispatches
                   </div>
                 </div>
               </div>
@@ -397,8 +490,10 @@ export default function UserAnalyticsView({
           <div className="analytics-two-col">
             <div className="card-section" style={{ marginBottom: 0 }}>
               <div className="section-title">
-                <span>City-Wise Revenue & Orders</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Top {cityBreakdown.length} Cities</span>
+                <span>{cityScope ? `${cityScope} Gross vs Net (After 13%)` : 'City-Wise Gross, 13% Commission & Net'}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  {cityBreakdown.length} {cityBreakdown.length === 1 ? 'City' : 'Cities'}
+                </span>
               </div>
               {cityBreakdown.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No city order data yet.</p>
@@ -410,11 +505,12 @@ export default function UserAnalyticsView({
                     <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
                     <Tooltip
                       contentStyle={{ background: '#0f172a', color: '#fff', border: 'none', borderRadius: 10, fontSize: 12 }}
-                      formatter={(value, name) => [name === 'revenue' ? fmtCurrency(value) : value, name === 'revenue' ? 'Revenue' : 'Orders']}
+                      formatter={(value, name) => [fmtCurrency(value), name]}
                     />
                     <Legend wrapperStyle={{ fontSize: '0.78rem' }} />
-                    <Bar dataKey="revenue" name="Revenue (₹)" fill="#6366f1" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="orders" name="Orders" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="revenue" name="Gross (₹)" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="netRevenue" name="Net 87% (₹)" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="commission" name="13% Cut (₹)" fill="#f59e0b" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -475,194 +571,378 @@ export default function UserAnalyticsView({
             </div>
           </div>
 
-          {/* Customer Spend Breakdown Table */}
-          <div className="card-section" style={{ padding: 0, marginTop: 24 }}>
-            <div style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--border-color)' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>Customer Spending Analytics ({sortedCustomers.length})</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Ranked by lifetime order spend across all registered users
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div className="search-bar" style={{ width: 240 }}>
-                  <Search size={15} color="var(--text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Filter users by name, phone..."
-                    value={customerSearch}
-                    onChange={e => setCustomerSearch(e.target.value)}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}
-                  onClick={() => downloadCsv(
-                    `swinzy_user_spend_${new Date().toISOString().slice(0, 10)}.csv`,
-                    ['ID', 'Name', 'Phone', 'Email', 'Verified', 'Orders', 'Active Subscriptions', 'Total Spent'],
-                    sortedCustomers.map(c => [c.id, c.name, c.phone, c.email, c.is_verified ? 'Yes' : 'No', c.orders_count || 0, c.subscriptions_count || 0, c.total_spent || 0])
-                  )}
-                >
-                  <Download size={14} /> Export CSV
-                </button>
-              </div>
-            </div>
-            <div className="table-responsive">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Customer</th>
-                    <th>Contact</th>
-                    <th>Verified</th>
-                    <th>Orders</th>
-                    <th>Active Subs</th>
-                    <th>Avg / Order</th>
-                    <th style={{ textAlign: 'right' }}>Total Spent</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedCustomers.slice(0, 15).map(u => {
-                    const spent = parseFloat(u.total_spent) || 0;
-                    const ordCount = u.orders_count || 0;
-                    const avg = ordCount > 0 ? spent / ordCount : 0;
-                    return (
-                      <tr key={u.id}>
-                        <td>
-                          <div style={{ fontWeight: 700 }}>{u.name || `User #${u.id}`}</div>
-                          <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>ID #{u.id}</div>
-                        </td>
-                        <td>
-                          <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{u.phone || '—'}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{u.email || '—'}</div>
-                        </td>
-                        <td>
-                          {u.is_verified ? (
-                            <span className="status-badge approved"><CheckCircle2 size={12} /> Verified</span>
-                          ) : (
-                            <span className="status-badge pending">Unverified</span>
-                          )}
-                        </td>
-                        <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{ordCount}</td>
-                        <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{u.subscriptions_count || 0}</td>
-                        <td style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>{fmtCurrency(avg)}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 800, color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
-                          {fmtCurrency(spent)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {sortedCustomers.length === 0 && (
-                    <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
-                        No customers match your filter.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+          {/* Directory Filter Pills */}
+          <div className="filter-pills" style={{ marginTop: 24, marginBottom: 16 }}>
+            {[
+              { id: 'all', label: 'All Personal & Earning Data', count: vendors.length + customers.length + ridersSource.length },
+              { id: 'vendors', label: 'Vendors & 13% Commission', count: vendors.length },
+              { id: 'consumers', label: 'Consumers & Spend', count: customers.length },
+              { id: 'riders', label: 'Riders & Fleet Earnings', count: ridersSource.length },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`filter-pill-btn ${directoryFilter === tab.id ? 'active-all' : ''}`}
+                onClick={() => setDirectoryFilter(tab.id)}
+              >
+                <span>{tab.label}</span>
+                <span className="filter-count-badge">{tab.count}</span>
+              </button>
+            ))}
           </div>
 
-          {/* Vendor & Delivery Fleet Performance Table */}
-          <div className="card-section" style={{ padding: 0 }}>
-            <div style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--border-color)' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>Vendor & Delivery Fleet Performance ({sortedVendors.length})</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Kitchens, dining partners, and Tiffin delivery fleets ranked by revenue
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div className="search-bar" style={{ width: 240 }}>
-                  <Search size={15} color="var(--text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Filter kitchens, cities..."
-                    value={vendorSearch}
-                    onChange={e => setVendorSearch(e.target.value)}
-                  />
+          {/* 1. VENDORS DIRECTORY (ALL DATA + PERSONAL DATA + 13% COMMISSION) */}
+          {(directoryFilter === 'all' || directoryFilter === 'vendors') && (
+            <div className="card-section" style={{ padding: 0 }}>
+              <div style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--border-color)' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
+                    Vendors Personal Data & Net Earnings ({sortedVendors.length})
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Owner personal contact details, kitchen info, gross earnings, 13% portal commission, and 87% net earned
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}
-                  onClick={() => downloadCsv(
-                    `swinzy_vendors_analytics_${new Date().toISOString().slice(0, 10)}.csv`,
-                    ['ID', 'Kitchen', 'Owner', 'Type', 'City', 'Status', 'Verified', 'Orders', 'Active Subs', 'Wallet Balance', 'Total Earnings'],
-                    sortedVendors.map(v => [
-                      v.id,
-                      v.restaurant_name || v.kitchen_name || v.name,
-                      v.name,
-                      v.type || 'Tiffin',
-                      v.city || '',
-                      v.is_active ? 'Active' : 'Inactive',
-                      v.is_verified ? 'Yes' : 'No',
-                      v.total_orders || 0,
-                      v.active_subscriptions_count || 0,
-                      v.wallet_balance || 0,
-                      v.total_earnings || 0
-                    ])
-                  )}
-                >
-                  <Download size={14} /> Export CSV
-                </button>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="search-bar" style={{ width: 240 }}>
+                    <Search size={15} color="var(--text-muted)" />
+                    <input
+                      type="text"
+                      placeholder="Filter vendors, owner, city..."
+                      value={vendorSearch}
+                      onChange={e => setVendorSearch(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}
+                    onClick={() => downloadCsv(
+                      `swinzy_vendors_commission_${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['ID', 'Kitchen', 'Owner Name', 'Email', 'Phone', 'City', 'Address', 'Type', 'Status', 'Verified', 'Orders', 'Active Subs', 'Gross Earned', 'Portal 13% Fee', 'Net Earned (87%)', 'Wallet Balance'],
+                      sortedVendors.map(v => {
+                        const { gross, commission, netEarned } = computeCommissionBreakdown(v.total_earnings || 0);
+                        return [
+                          v.id,
+                          v.restaurant_name || v.kitchen_name || v.name,
+                          v.name,
+                          v.email || '',
+                          v.phone || '',
+                          v.city || '',
+                          v.address || '',
+                          v.type || 'Tiffin',
+                          v.is_active ? 'Active' : 'Inactive',
+                          v.is_verified ? 'Yes' : 'No',
+                          v.total_orders || 0,
+                          v.active_subscriptions_count || 0,
+                          gross.toFixed(2),
+                          commission.toFixed(2),
+                          netEarned.toFixed(2),
+                          v.wallet_balance || 0
+                        ];
+                      })
+                    )}
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                </div>
+              </div>
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Kitchen & Owner</th>
+                      <th>Personal Contact</th>
+                      <th>City & Address</th>
+                      <th>Type & Status</th>
+                      <th>Orders / Subs</th>
+                      <th style={{ textAlign: 'right' }}>Gross Earned</th>
+                      <th style={{ textAlign: 'right' }}>Portal (13%)</th>
+                      <th style={{ textAlign: 'right' }}>Net Earned (87%)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedVendors.slice(0, 25).map(v => {
+                      const { gross, commission, netEarned } = computeCommissionBreakdown(v.total_earnings || 0);
+                      return (
+                        <tr key={v.id}>
+                          <td>
+                            <div style={{ fontWeight: 700 }}>{v.restaurant_name || v.kitchen_name || v.name}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Owner: {v.name || '—'} (#{v.id})</div>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{v.phone || '—'}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{v.email || '—'}</div>
+                          </td>
+                          <td style={{ maxWidth: 220 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>{v.city || 'Unassigned'}</div>
+                            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {v.address || 'No address listed'}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                              <span className="badge-primary" style={{
+                                background: (v.type || 'Tiffin') === 'Dining' ? 'rgba(245,158,11,0.12)' : 'rgba(14,165,233,0.12)',
+                                color: (v.type || 'Tiffin') === 'Dining' ? '#b45309' : '#0369a1'
+                              }}>
+                                {v.type || 'Tiffin'}
+                              </span>
+                              <span className={`status-badge ${v.is_active && !v.is_paused ? 'active' : 'inactive'}`}>
+                                {v.is_paused ? 'Paused' : v.is_active ? 'Online' : 'Offline'}
+                              </span>
+                            </div>
+                          </td>
+                          <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                            {v.total_orders || 0} / {v.active_subscriptions_count || 0}
+                          </td>
+                          <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                            {fmtCurrency(gross)}
+                          </td>
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#d97706', fontVariantNumeric: 'tabular-nums' }}>
+                            -{fmtCurrency(commission)}
+                          </td>
+                          <td style={{ textAlign: 'right', fontWeight: 800, color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                            {fmtCurrency(netEarned)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {sortedVendors.length === 0 && (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                          No vendors match your filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
-            <div className="table-responsive">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Vendor / Kitchen</th>
-                    <th>Type & Role</th>
-                    <th>City</th>
-                    <th>Status</th>
-                    <th>Orders</th>
-                    <th>Active Subs</th>
-                    <th>Wallet Bal</th>
-                    <th style={{ textAlign: 'right' }}>Total Earnings</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedVendors.slice(0, 15).map(v => (
-                    <tr key={v.id}>
-                      <td>
-                        <div style={{ fontWeight: 700 }}>{v.restaurant_name || v.kitchen_name || v.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{v.name} • {v.phone}</div>
-                      </td>
-                      <td>
-                        <span className="badge-primary" style={{
-                          background: (v.type || 'Tiffin') === 'Dining' ? 'rgba(245,158,11,0.12)' : 'rgba(14,165,233,0.12)',
-                          color: (v.type || 'Tiffin') === 'Dining' ? '#b45309' : '#0369a1'
-                        }}>
-                          {(v.type || 'Tiffin') === 'Tiffin' ? 'Tiffin + Rider Fleet' : 'Dining'}
-                        </span>
-                      </td>
-                      <td>{v.city || 'Unassigned'}</td>
-                      <td>
-                        <span className={`status-badge ${v.is_active && !v.is_paused ? 'active' : 'inactive'}`}>
-                          {v.is_paused ? 'Paused' : v.is_active ? 'Online' : 'Offline'}
-                        </span>
-                      </td>
-                      <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{v.total_orders || 0}</td>
-                      <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{v.active_subscriptions_count || 0}</td>
-                      <td style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtCurrency(v.wallet_balance || 0)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 800, color: 'var(--primary-color)', fontVariantNumeric: 'tabular-nums' }}>
-                        {fmtCurrency(v.total_earnings || 0)}
-                      </td>
-                    </tr>
-                  ))}
-                  {sortedVendors.length === 0 && (
+          )}
+
+          {/* 2. CONSUMERS DIRECTORY (ALL DATA + PERSONAL DATA + SPEND) */}
+          {(directoryFilter === 'all' || directoryFilter === 'consumers') && (
+            <div className="card-section" style={{ padding: 0 }}>
+              <div style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--border-color)' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
+                    Consumers Personal Data & Spending ({sortedCustomers.length})
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Full consumer personal contact records, verification status, order count, and total amount spent
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="search-bar" style={{ width: 240 }}>
+                    <Search size={15} color="var(--text-muted)" />
+                    <input
+                      type="text"
+                      placeholder="Filter consumers by name, phone..."
+                      value={customerSearch}
+                      onChange={e => setCustomerSearch(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}
+                    onClick={() => downloadCsv(
+                      `swinzy_consumers_spend_${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['ID', 'Name', 'Phone', 'Email', 'City', 'Verified', 'Status', 'Orders', 'Active Subscriptions', 'Total Spent'],
+                      sortedCustomers.map(c => [
+                        c.id,
+                        c.name || '',
+                        c.phone || '',
+                        c.email || '',
+                        c.city || cityScope || '',
+                        c.is_verified ? 'Yes' : 'No',
+                        c.status === 1 ? 'Active' : 'Inactive',
+                        c.orders_count || 0,
+                        c.subscriptions_count || 0,
+                        c.total_spent || 0
+                      ])
+                    )}
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                </div>
+              </div>
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
-                        No vendors match your filter.
-                      </td>
+                      <th>Consumer</th>
+                      <th>Personal Phone & Email</th>
+                      <th>Joined</th>
+                      <th>Status & Verification</th>
+                      <th>Orders / Subs</th>
+                      <th style={{ textAlign: 'right' }}>Avg / Order</th>
+                      <th style={{ textAlign: 'right' }}>Total Spent</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {sortedCustomers.slice(0, 25).map(u => {
+                      const spent = parseFloat(u.total_spent) || 0;
+                      const ordCount = u.orders_count || 0;
+                      const avg = ordCount > 0 ? spent / ordCount : 0;
+                      return (
+                        <tr key={u.id}>
+                          <td>
+                            <div style={{ fontWeight: 700 }}>{u.name || `User #${u.id}`}</div>
+                            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>ID #{u.id}{u.city ? ` • ${u.city}` : ''}</div>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{u.phone || '—'}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{u.email || '—'}</div>
+                          </td>
+                          <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                            {u.created_at ? fmtTime(u.created_at) : '—'}
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              {u.is_verified ? (
+                                <span className="status-badge approved"><CheckCircle2 size={12} /> Verified</span>
+                              ) : (
+                                <span className="status-badge pending">Unverified</span>
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                            {ordCount} / {u.subscriptions_count || 0}
+                          </td>
+                          <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>{fmtCurrency(avg)}</td>
+                          <td style={{ textAlign: 'right', fontWeight: 800, color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                            {fmtCurrency(spent)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {sortedCustomers.length === 0 && (
+                      <tr>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                          No consumers match your filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* 3. RIDERS / DELIVERY FLEET DIRECTORY (ALL DATA + PERSONAL DATA + 13% COMMISSION) */}
+          {(directoryFilter === 'all' || directoryFilter === 'riders') && (
+            <div className="card-section" style={{ padding: 0 }}>
+              <div style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, borderBottom: '1px solid var(--border-color)' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>
+                    Riders & Delivery Fleet Personal Data ({sortedRiders.length})
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Personal contact details, hub assignment, active dispatches, and net earned after 13% portal commission
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="search-bar" style={{ width: 240 }}>
+                    <Search size={15} color="var(--text-muted)" />
+                    <input
+                      type="text"
+                      placeholder="Filter riders, phone, city..."
+                      value={riderSearch}
+                      onChange={e => setRiderSearch(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}
+                    onClick={() => downloadCsv(
+                      `swinzy_riders_fleet_${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['Rider ID', 'Rider Name', 'Hub / Kitchen', 'Phone', 'Email', 'City', 'Address', 'Status', 'Active Dispatches', 'Total Deliveries', 'Gross Earned', 'Portal 13% Fee', 'Net Earned (87%)'],
+                      sortedRiders.map(r => [
+                        r.id,
+                        r.rider_name,
+                        r.hub_name,
+                        r.phone || '',
+                        r.email || '',
+                        r.city || '',
+                        r.address || '',
+                        r.is_active && !r.is_paused ? 'On Duty / Online' : 'Offline',
+                        r.active_dispatches || 0,
+                        r.total_orders || 0,
+                        (r.gross_earned || 0).toFixed(2),
+                        (r.portal_commission || 0).toFixed(2),
+                        (r.net_earned || 0).toFixed(2)
+                      ])
+                    )}
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                </div>
+              </div>
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Rider / Delivery Partner</th>
+                      <th>Personal Phone & Email</th>
+                      <th>Hub & City Address</th>
+                      <th>Duty Status</th>
+                      <th>Active / Total Trips</th>
+                      <th style={{ textAlign: 'right' }}>Gross</th>
+                      <th style={{ textAlign: 'right' }}>Portal (13%)</th>
+                      <th style={{ textAlign: 'right' }}>Net Earned (87%)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedRiders.slice(0, 25).map(r => (
+                      <tr key={r.id}>
+                        <td>
+                          <div style={{ fontWeight: 700 }}>{r.rider_name}</div>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Hub: {r.hub_name} (#{r.id})</div>
+                        </td>
+                        <td>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{r.phone || '—'}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.email || '—'}</div>
+                        </td>
+                        <td style={{ maxWidth: 220 }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>{r.city || 'Unassigned'}</div>
+                          <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {r.address || 'No address listed'}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`status-badge ${r.active_dispatches > 0 ? 'processing' : r.is_active && !r.is_paused ? 'active' : 'inactive'}`}>
+                            {r.active_dispatches > 0 ? `Delivering (${r.active_dispatches})` : r.is_active && !r.is_paused ? 'Active Fleet' : 'Offline'}
+                          </span>
+                        </td>
+                        <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          {r.active_dispatches || 0} / {r.total_orders || 0}
+                        </td>
+                        <td style={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          {fmtCurrency(r.gross_earned || 0)}
+                        </td>
+                        <td style={{ textAlign: 'right', fontWeight: 700, color: '#d97706', fontVariantNumeric: 'tabular-nums' }}>
+                          -{fmtCurrency(r.portal_commission || 0)}
+                        </td>
+                        <td style={{ textAlign: 'right', fontWeight: 800, color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                          {fmtCurrency(r.net_earned || 0)}
+                        </td>
+                      </tr>
+                    ))}
+                    {sortedRiders.length === 0 && (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                          No riders / delivery fleet partners match your filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
