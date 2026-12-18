@@ -1,11 +1,13 @@
 import React from 'react';
-import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
+import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Activity } from 'lucide-react';
 
 export default function SuperAdminHeader({
   activeTab,
+  setActiveTab,
   searchQuery,
   setSearchQuery,
   adminUser,
+  totalPendingCount = 0,
   onToggleMobileSidebar,
   isCollapsed = false,
   setIsCollapsed
@@ -34,42 +36,79 @@ export default function SuperAdminHeader({
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
-          background: 'rgba(98, 0, 238, 0.08)',
-          border: '1px solid rgba(98, 0, 238, 0.2)',
-          borderRadius: '8px',
-          padding: '4px 10px',
+          gap: '7px',
+          background: 'linear-gradient(135deg, rgba(91, 33, 182, 0.08), rgba(99, 102, 241, 0.12))',
+          border: '1px solid rgba(99, 102, 241, 0.22)',
+          borderRadius: '10px',
+          padding: '5px 12px',
           whiteSpace: 'nowrap'
         }}>
-          <ShieldCheck size={16} color="var(--primary-color)" />
-          <span style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--primary-color)' }}>
+          <ShieldCheck size={15} color="var(--primary-color)" />
+          <span style={{ fontSize: '0.76rem', fontWeight: '800', color: 'var(--primary-color)', letterSpacing: '0.2px' }}>
             Super Admin Control Center
           </span>
         </div>
 
-        <div className="search-bar" style={{ minWidth: '180px', flex: 1 }}>
-          <Search size={18} color="var(--text-muted)" />
+        <div className="search-bar" style={{ minWidth: '180px', flex: 1, maxWidth: '420px' }}>
+          <Search size={17} color="var(--text-muted)" />
           <input
             type="text"
-            placeholder={`Search ${activeTab ? activeTab.replace('_', ' ') : 'super admin'}...`}
+            placeholder={`Search ${activeTab ? activeTab.replace(/_/g, ' ') : 'super admin'}...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="header-actions">
-        <button className="action-btn" aria-label="Notifications" title="System Notifications">
-          <Bell size={20} />
-          <span className="notification-dot"></span>
+      <div className="header-actions" style={{ gap: '12px' }}>
+        {setActiveTab && activeTab !== 'user_analytics' && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('user_analytics')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 12px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              background: '#ffffff',
+              color: 'var(--text-main)',
+              fontSize: '0.8rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            <Activity size={15} color="#6366f1" />
+            <span>Analytics</span>
+          </button>
+        )}
+
+        <button
+          className="action-btn"
+          aria-label="Pending Approvals"
+          title={totalPendingCount > 0 ? `${totalPendingCount} pending approvals` : 'All caught up'}
+          onClick={() => setActiveTab && setActiveTab('address_requests')}
+          style={{
+            background: '#f8fafc',
+            border: '1px solid var(--border-color)',
+            borderRadius: '10px',
+            padding: '8px'
+          }}
+        >
+          <Bell size={18} />
+          {totalPendingCount > 0 && <span className="notification-dot"></span>}
         </button>
 
-        <div
-          className="user-avatar"
-          title={adminUser?.name || 'Master Super Admin'}
-          style={{ background: 'linear-gradient(135deg, #6200ee, #3700b3)' }}
-        >
-          {adminUser?.name ? adminUser.name.substring(0, 2).toUpperCase() : 'SA'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div
+            className="user-avatar"
+            title={adminUser?.name || 'Master Super Admin'}
+            style={{ background: 'linear-gradient(135deg, #5b21b6, #6366f1)', color: '#ffffff' }}
+          >
+            {adminUser?.name ? adminUser.name.substring(0, 2).toUpperCase() : 'SA'}
+          </div>
         </div>
       </div>
     </header>

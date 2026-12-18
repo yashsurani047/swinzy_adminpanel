@@ -1,136 +1,244 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
-  TrendingUp,
   ShoppingBag,
   Utensils,
   Store,
   MapPin,
   RefreshCw,
   Check,
-  X
+  X,
+  Users,
+  Bike,
+  Wallet,
+  Calendar,
+  Activity,
+  ArrowUpRight,
+  Award,
+  ShieldCheck
 } from 'lucide-react';
 import StatusBadge from '../components/ui/StatusBadge';
 import RevenueAnalyticsChart from '../components/dashboard/RevenueAnalyticsChart';
 import FunnelSummaryCard from '../components/dashboard/FunnelSummaryCard';
 
+const formatCurrency = (val) => {
+  const num = Number(val) || 0;
+  return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+};
+
 export default function DashboardView({
   adminUser,
-  stats,
+  stats = {},
   orders = [],
   vendors = [],
+  customers = [],
   addressRequests = [],
   pendingAddressCount = 0,
+  pendingDocCount = 0,
   onRefresh,
   setActiveTab,
   handleAddressRequestAction
 }) {
+  const topCustomers = useMemo(() => {
+    return [...customers]
+      .sort((a, b) => (parseFloat(b.total_spent) || 0) - (parseFloat(a.total_spent) || 0))
+      .slice(0, 5);
+  }, [customers]);
+
+  const topVendors = useMemo(() => {
+    return [...vendors]
+      .sort((a, b) => (parseFloat(b.total_earnings) || 0) - (parseFloat(a.total_earnings) || 0))
+      .slice(0, 5);
+  }, [vendors]);
+
+  const kpiCards = [
+    {
+      label: 'Total Users',
+      value: (stats.totalUsers || 0).toLocaleString('en-IN'),
+      sub: `${stats.verifiedUsers || 0} verified • ${stats.payingUsers || 0} paying`,
+      icon: Users,
+      accent: '#6366f1',
+      bg: 'rgba(99, 102, 241, 0.12)',
+      tab: 'customers'
+    },
+    {
+      label: 'Total Amount Spent',
+      value: formatCurrency(stats.totalUserSpend || stats.totalRevenue),
+      sub: `Avg ${formatCurrency(stats.avgSpendPerUser)} / user • ${formatCurrency(stats.avgOrderValue)} AOV`,
+      icon: Wallet,
+      accent: '#10b981',
+      bg: 'rgba(16, 185, 129, 0.12)',
+      tab: 'user_analytics'
+    },
+    {
+      label: 'Total Vendors',
+      value: (stats.totalVendors || 0).toLocaleString('en-IN'),
+      sub: `${stats.activeVendors || 0} active • ${stats.verifiedVendors || 0} verified (${stats.tiffinVendors || 0} Tiffin, ${stats.diningVendors || 0} Dining)`,
+      icon: Store,
+      accent: '#f59e0b',
+      bg: 'rgba(245, 158, 11, 0.12)',
+      tab: 'vendors'
+    },
+    {
+      label: 'Delivery Riders / Fleet',
+      value: (stats.totalRiders || 0).toLocaleString('en-IN'),
+      sub: `${stats.activeRiders || 0} active fleet • ${stats.onDutyRiders || 0} out for delivery`,
+      icon: Bike,
+      accent: '#0ea5e9',
+      bg: 'rgba(14, 165, 233, 0.12)',
+      tab: 'user_analytics'
+    },
+    {
+      label: 'Total Orders',
+      value: (stats.totalOrders || 0).toLocaleString('en-IN'),
+      sub: `${stats.deliveredOrdersCount || 0} delivered • ${stats.cancelledOrdersCount || 0} cancelled`,
+      icon: ShoppingBag,
+      accent: '#8b5cf6',
+      bg: 'rgba(139, 92, 246, 0.12)',
+      tab: 'orders'
+    },
+    {
+      label: 'Vendor Earnings',
+      value: formatCurrency(stats.totalVendorEarnings || stats.totalRevenue),
+      sub: `Wallet bal: ${formatCurrency(stats.totalVendorWalletBalance)}`,
+      icon: Award,
+      accent: '#ec4899',
+      bg: 'rgba(236, 72, 153, 0.12)',
+      tab: 'user_analytics'
+    },
+    {
+      label: 'Active Subscriptions',
+      value: (stats.activeSubscriptions || 0).toLocaleString('en-IN'),
+      sub: `${stats.totalSubscriptions || 0} total • ${formatCurrency(stats.subscriptionRevenue)} value`,
+      icon: Calendar,
+      accent: '#14b8a6',
+      bg: 'rgba(20, 184, 166, 0.12)',
+      tab: 'subscriptions'
+    },
+    {
+      label: 'Menu & Approvals',
+      value: (stats.totalItems || 0).toLocaleString('en-IN'),
+      sub: `${stats.verifiedItems || 0} live items • ${pendingAddressCount + pendingDocCount} pending reviews`,
+      icon: Utensils,
+      accent: '#f97316',
+      bg: 'rgba(249, 115, 22, 0.12)',
+      tab: pendingAddressCount > 0 ? 'address_requests' : 'menu'
+    },
+  ];
+
   return (
     <div>
-      <div className="page-header">
-        <div className="page-title">
-          <h2>Overview Dashboard</h2>
-          <p>Welcome back, {adminUser?.name || 'Admin'}! Here's what's happening today.</p>
-        </div>
-        <button className="btn-refresh" onClick={onRefresh}>
-          <RefreshCw size={16} />
-          <span>Refresh Data</span>
-        </button>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon-wrapper" style={{ backgroundColor: 'var(--success-bg)', color: 'var(--success)' }}>
-            <span style={{ fontSize: '1.4rem', fontWeight: '800', lineHeight: 1 }}>₹</span>
+      {/* Executive Hero Banner */}
+      <div className="hero-executive-banner">
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: 'rgba(255, 255, 255, 0.14)',
+            border: '1px solid rgba(255, 255, 255, 0.2)',
+            padding: '4px 12px',
+            borderRadius: '20px',
+            fontSize: '0.72rem',
+            fontWeight: '800',
+            letterSpacing: '0.7px',
+            textTransform: 'uppercase',
+            marginBottom: '10px'
+          }}>
+            <ShieldCheck size={14} />
+            <span>Global Platform Command</span>
           </div>
-          <div className="stat-info">
-            <span className="stat-title">Total Revenue</span>
-            <span className="stat-value">₹{stats.totalRevenue.toFixed(2)}</span>
-            <span className="stat-change up"><TrendingUp size={14} /> +12.5%</span>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon-wrapper" style={{ backgroundColor: 'var(--info-bg)', color: 'var(--info)' }}>
-            <ShoppingBag size={24} />
-          </div>
-          <div className="stat-info">
-            <span className="stat-title">Total Orders</span>
-            <span className="stat-value">{stats.totalOrders}</span>
-            <span className="stat-change up"><TrendingUp size={14} /> +8.2%</span>
-          </div>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.85rem', fontWeight: '800', margin: 0, lineHeight: 1.2 }}>
+            Welcome back, {adminUser?.name || 'Super Admin'}
+          </h2>
+          <p style={{ margin: '6px 0 0', fontSize: '0.92rem', color: 'rgba(255,255,255,0.82)' }}>
+            Live overview across {stats.activeCities || 0} active cities • {stats.approvedCityAdmins || 0} City Admins • {formatCurrency(stats.totalRevenue)} gross order volume
+          </p>
         </div>
 
-        <div className="stat-card">
-          <div className="stat-icon-wrapper" style={{ backgroundColor: 'var(--primary-light)', color: 'var(--primary-color)' }}>
-            <Utensils size={24} />
-          </div>
-          <div className="stat-info">
-            <span className="stat-title">Total Food Items</span>
-            <span className="stat-value">{stats.totalItems}</span>
-            <span className="stat-change up"><TrendingUp size={14} /> +4.1%</span>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon-wrapper" style={{ backgroundColor: 'var(--warning-bg)', color: 'var(--warning)' }}>
-            <Store size={24} />
-          </div>
-          <div className="stat-info">
-            <span className="stat-title">Active Kitchens</span>
-            <span className="stat-value">{stats.activeVendors}</span>
-            <span className="stat-change up"><TrendingUp size={14} /> +10.0%</span>
-          </div>
-        </div>
-
-        <div
-          className="stat-card"
-          style={{
-            cursor: 'pointer',
-            border: pendingAddressCount > 0 ? '2px solid #f59e0b' : '1px solid var(--border-color)',
-            background: pendingAddressCount > 0 ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.4) 0%, rgba(255, 255, 255, 1) 100%)' : undefined,
-            boxShadow: pendingAddressCount > 0 ? '0 4px 14px rgba(245, 158, 11, 0.25)' : 'none',
-            position: 'relative',
-            transition: 'all 0.2s ease-in-out'
-          }}
-          onClick={() => setActiveTab('address_requests')}
-        >
-          {pendingAddressCount > 0 && (
-            <span style={{
-              position: 'absolute',
-              top: '-8px',
-              right: '-8px',
-              backgroundColor: '#ef4444',
-              color: '#ffffff',
-              fontSize: '0.75rem',
-              fontWeight: 'bold',
-              borderRadius: '50%',
-              width: '24px',
-              height: '24px',
-              display: 'flex',
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab('user_analytics')}
+            style={{
+              background: '#ffffff',
+              color: '#312e81',
+              border: 'none',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              fontSize: '0.85rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 2px 6px rgba(239, 68, 68, 0.4)'
-            }}>
-              {pendingAddressCount}
-            </span>
-          )}
-          <div className="stat-icon-wrapper" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#d97706' }}>
-            <MapPin size={24} />
-          </div>
-          <div className="stat-info">
-            <span className="stat-title">Address Requests</span>
-            <span className="stat-value" style={{ color: pendingAddressCount > 0 ? '#b45309' : 'inherit' }}>
-              {pendingAddressCount} <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>Pending</span>
-            </span>
-            <span className="stat-change" style={{ color: pendingAddressCount > 0 ? '#d97706' : 'var(--text-muted)' }}>
-              <TrendingUp size={14} /> {addressRequests.length} Total Requests
-            </span>
-          </div>
+              gap: '7px',
+              boxShadow: '0 6px 18px rgba(15, 23, 42, 0.22)'
+            }}
+          >
+            <Activity size={16} />
+            <span>Deep Platform Analytics</span>
+            <ArrowUpRight size={15} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            style={{
+              background: 'rgba(255, 255, 255, 0.14)',
+              color: '#ffffff',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              fontSize: '0.85rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              backdropFilter: 'blur(8px)'
+            }}
+          >
+            <RefreshCw size={15} />
+            <span>Refresh Data</span>
+          </button>
         </div>
       </div>
 
-      {/* 📈 Revenue & Orders Interactive Analytics Chart */}
+      {/* Modern 8-Card Executive KPI Grid */}
+      <div className="kpi-grid-modern">
+        {kpiCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className="kpi-card-modern clickable"
+              onClick={() => setActiveTab(card.tab)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span className="stat-title">{card.label}</span>
+                <div style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '11px',
+                  background: card.bg,
+                  color: card.accent,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Icon size={19} />
+                </div>
+              </div>
+              <div className="stat-value" style={{ fontSize: '1.75rem' }}>{card.value}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 500 }}>{card.sub}</span>
+                <ArrowUpRight size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Revenue & Orders Interactive Analytics Chart */}
       <RevenueAnalyticsChart
         orders={orders}
         stats={stats}
@@ -138,7 +246,113 @@ export default function DashboardView({
         subtitle="Real-time financial performance across Today, Week, Month, and Year"
       />
 
-      {/* 🔻 Order Funnel Drop-off Summary Card */}
+      {/* Top Spenders & Top Kitchens + Live Funnel */}
+      <div className="analytics-two-col">
+        <div className="card-section" style={{ marginBottom: 0 }}>
+          <div className="section-title">
+            <span>Top Spending Customers</span>
+            <button className="btn-secondary" style={{ fontSize: '0.78rem', padding: '5px 11px' }} onClick={() => setActiveTab('user_analytics')}>
+              Full Spend Report
+            </button>
+          </div>
+          {topCustomers.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No customer spending recorded yet.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {topCustomers.map((u, idx) => (
+                <div key={u.id} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  background: '#f8fafc',
+                  border: '1px solid #f1f5f9'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <span style={{
+                      width: 24, height: 24, borderRadius: '8px',
+                      background: idx === 0 ? '#fef3c7' : '#e2e8f0',
+                      color: idx === 0 ? '#b45309' : '#475569',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '0.75rem', fontWeight: 800, flexShrink: 0
+                    }}>
+                      {idx + 1}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {u.name || `User #${u.id}`}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        {u.orders_count || 0} orders • {u.subscriptions_count || 0} active subs
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#047857', fontVariantNumeric: 'tabular-nums' }}>
+                    {formatCurrency(u.total_spent)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card-section" style={{ marginBottom: 0 }}>
+          <div className="section-title">
+            <span>Top Earning Kitchens & Vendors</span>
+            <button className="btn-secondary" style={{ fontSize: '0.78rem', padding: '5px 11px' }} onClick={() => setActiveTab('vendors')}>
+              All Vendors ({vendors.length})
+            </button>
+          </div>
+          {topVendors.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No vendor earnings recorded yet.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {topVendors.map((v, idx) => (
+                <div key={v.id} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  background: '#f8fafc',
+                  border: '1px solid #f1f5f9'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <span style={{
+                      width: 24, height: 24, borderRadius: '8px',
+                      background: idx === 0 ? 'rgba(99,102,241,0.15)' : '#e2e8f0',
+                      color: idx === 0 ? '#4f46e5' : '#475569',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '0.75rem', fontWeight: 800, flexShrink: 0
+                    }}>
+                      {idx + 1}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {v.restaurant_name || v.kitchen_name || v.name}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        {v.type || 'Tiffin'} • {v.city || 'Unassigned'} • {v.total_orders || 0} orders
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--primary-color)', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatCurrency(v.total_earnings)}
+                    </div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                      Wallet: {formatCurrency(v.wallet_balance)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Order Funnel Drop-off Summary Card */}
       <FunnelSummaryCard onViewAnalytics={() => setActiveTab('user_analytics')} />
 
       {/* Address Requests Widget */}
@@ -146,15 +360,15 @@ export default function DashboardView({
         border: pendingAddressCount > 0 ? '2px solid #f59e0b' : '1px solid var(--border-color)',
         borderRadius: '16px',
         padding: '20px',
-        background: pendingAddressCount > 0 ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.3) 0%, rgba(255, 255, 255, 0.95) 100%)' : 'var(--card-bg)',
+        background: pendingAddressCount > 0 ? 'linear-gradient(135deg, rgba(254, 243, 199, 0.35) 0%, rgba(255, 255, 255, 0.98) 100%)' : 'var(--card-bg)',
         boxShadow: pendingAddressCount > 0 ? '0 4px 16px rgba(245, 158, 11, 0.15)' : 'var(--card-shadow)',
         marginBottom: '24px'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
-              width: '36px',
-              height: '36px',
+              width: '38px',
+              height: '38px',
               borderRadius: '10px',
               backgroundColor: '#fef3c7',
               color: '#d97706',
@@ -165,10 +379,10 @@ export default function DashboardView({
               <MapPin size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700', color: 'var(--text-main)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-main)' }}>
                 Address Change Requests
               </h3>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 Kitchen partners requesting location edit permissions
               </p>
             </div>
@@ -179,9 +393,8 @@ export default function DashboardView({
               color: '#ffffff',
               padding: '4px 12px',
               borderRadius: '20px',
-              fontSize: '0.8rem',
-              fontWeight: '600',
-              boxShadow: pendingAddressCount > 0 ? '0 2px 8px rgba(239, 68, 68, 0.3)' : 'none'
+              fontSize: '0.78rem',
+              fontWeight: '700',
             }}>
               {pendingAddressCount} Pending
             </span>
@@ -192,9 +405,9 @@ export default function DashboardView({
         </div>
 
         {addressRequests.filter(r => r.status === 'pending').length === 0 ? (
-          <div style={{ padding: '20px', textAlign: 'center', background: 'rgba(255,255,255,0.6)', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
-            <Check size={24} color="#10b981" style={{ margin: '0 auto 8px auto', display: 'block' }} />
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No pending address change requests right now. All vendor address update requests are settled!</span>
+          <div style={{ padding: '18px', textAlign: 'center', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+            <Check size={22} color="#10b981" style={{ margin: '0 auto 6px auto', display: 'block' }} />
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>No pending address change requests right now. All vendor address update requests are settled!</span>
           </div>
         ) : (
           <div className="table-responsive">
@@ -212,12 +425,12 @@ export default function DashboardView({
                 {addressRequests.filter(r => r.status === 'pending').slice(0, 5).map(req => (
                   <tr key={req.id} style={{ backgroundColor: 'rgba(254, 243, 199, 0.25)' }}>
                     <td>
-                      <div style={{ fontWeight: '700', color: 'var(--text-main)', fontSize: '0.95rem' }}>{req.restaurant_name || req.vendor_name || 'Kitchen Partner'}</div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                        <span style={{ background: '#e2e8f0', color: '#475569', padding: '1px 6px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '600' }}>
+                      <div style={{ fontWeight: '700', color: 'var(--text-main)', fontSize: '0.92rem' }}>{req.restaurant_name || req.vendor_name || 'Kitchen Partner'}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                        <span style={{ background: '#e2e8f0', color: '#475569', padding: '1px 6px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: '600' }}>
                           Vendor ID: {req.vendor_id}
                         </span>
-                        {req.phone && <span>• 📞 {req.phone}</span>}
+                        {req.phone && <span>• {req.phone}</span>}
                       </div>
                     </td>
                     <td>
@@ -226,7 +439,7 @@ export default function DashboardView({
                         border: '1px solid #e2e8f0',
                         borderRadius: '8px',
                         padding: '6px 10px',
-                        fontSize: '0.85rem',
+                        fontSize: '0.84rem',
                         color: '#334155',
                         lineHeight: '1.4',
                         maxWidth: '300px',
@@ -236,7 +449,7 @@ export default function DashboardView({
                       </div>
                     </td>
                     <td>
-                      <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '500' }}>
+                      <div style={{ fontSize: '0.84rem', color: '#64748b', fontWeight: '500' }}>
                         {req.created_at ? new Date(req.created_at).toLocaleString('en-IN', {
                           day: '2-digit', month: '2-digit', year: 'numeric',
                           hour: '2-digit', minute: '2-digit'
@@ -260,8 +473,7 @@ export default function DashboardView({
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
-                            boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)'
+                            gap: '4px'
                           }}
                           onClick={() => handleAddressRequestAction(req.id, 'approve')}
                         >
@@ -279,8 +491,7 @@ export default function DashboardView({
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
-                            boxShadow: '0 2px 4px rgba(239, 68, 68, 0.2)'
+                            gap: '4px'
                           }}
                           onClick={() => handleAddressRequestAction(req.id, 'reject')}
                         >
@@ -315,7 +526,7 @@ export default function DashboardView({
                 </tr>
               </thead>
               <tbody>
-                {orders.slice(0, 5).map(order => (
+                {orders.slice(0, 6).map(order => (
                   <tr key={order.id}>
                     <td style={{ fontWeight: 'bold' }}>#{order.id}</td>
                     <td>{order.user_name || 'System User'}</td>
@@ -323,7 +534,7 @@ export default function DashboardView({
                     <td>
                       <StatusBadge status={order.order_status} />
                     </td>
-                    <td>₹{order.total_amount}</td>
+                    <td style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(order.total_amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -336,16 +547,20 @@ export default function DashboardView({
             <span>Kitchen Partners</span>
             <button className="btn-secondary" style={{ fontSize: '0.8rem', padding: '6px 12px' }} onClick={() => setActiveTab('vendors')}>View All</button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {vendors.slice(0, 4).map(vendor => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {vendors.slice(0, 5).map(vendor => (
               <div key={vendor.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid var(--border-color)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="card-avatar" style={{ width: '38px', height: '38px', fontSize: '0.9rem' }}>
-                    {vendor.name ? vendor.name[0].toUpperCase() : 'K'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <div className="card-avatar" style={{ width: '38px', height: '38px', fontSize: '0.9rem', flexShrink: 0 }}>
+                    {(vendor.restaurant_name || vendor.name || 'K')[0].toUpperCase()}
                   </div>
-                  <div>
-                    <h4 style={{ fontSize: '0.95rem', fontWeight: '600' }}>{vendor.kitchen_name || vendor.name}</h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{vendor.email}</p>
+                  <div style={{ minWidth: 0 }}>
+                    <h4 style={{ fontSize: '0.92rem', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {vendor.restaurant_name || vendor.kitchen_name || vendor.name}
+                    </h4>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {vendor.city || 'Unassigned'} • {vendor.type || 'Tiffin'}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge status={vendor.is_active ? 'active' : 'inactive'} />
