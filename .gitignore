@@ -12,6 +12,7 @@ dist
 dist-ssr
 .vercel
 Swinzy_backend
+Swinzy_Partner
 *.local
 
 # Editor directories and files
