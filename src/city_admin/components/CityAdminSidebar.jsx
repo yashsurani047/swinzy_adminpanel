@@ -14,7 +14,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Building2
+  Building2,
+  UserX
 } from 'lucide-react';
 
 export default function CityAdminSidebar({
@@ -25,6 +26,7 @@ export default function CityAdminSidebar({
   pendingAddressCount = 0,
   pendingDocCount = 0,
   pendingItemDeletionCount = 0,
+  pendingAccountDeletionCount = 0,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -47,6 +49,7 @@ export default function CityAdminSidebar({
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount, permission: 'can_manage_address_requests' },
     { id: 'doc_requests', label: 'Document KYC', icon: FileCheck, badge: pendingDocCount, permission: 'can_manage_documents' },
     { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount, permission: 'can_manage_item_deletions' },
+    { id: 'account_deletions', label: 'Account Deletions', icon: UserX, badge: pendingAccountDeletionCount },
     { id: 'settings', label: 'My City Profile', icon: Settings },
   ];
 

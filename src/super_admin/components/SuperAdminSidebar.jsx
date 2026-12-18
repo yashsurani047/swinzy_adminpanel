@@ -20,7 +20,9 @@ import {
   ChevronRight,
   ShieldCheck,
   Compass,
-  Activity
+  Activity,
+  UserX,
+  Clapperboard
 } from 'lucide-react';
 
 export default function SuperAdminSidebar({
@@ -31,6 +33,7 @@ export default function SuperAdminSidebar({
   pendingAddressCount = 0,
   pendingDocCount = 0,
   pendingItemDeletionCount = 0,
+  pendingAccountDeletionCount = 0,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -63,6 +66,7 @@ export default function SuperAdminSidebar({
     { id: 'vendors', label: 'All Kitchens', icon: Store },
     { id: 'menu', label: 'Menu Items', icon: Utensils },
     { id: 'master_extras', label: 'Add Extras Items', icon: Layers },
+    { id: 'hero_banners', label: 'Home Hero Media', icon: Clapperboard },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'user_analytics', label: 'User Analytics', icon: Activity },
     { id: 'subscriptions', label: 'Subscriptions', icon: Calendar },
@@ -71,6 +75,7 @@ export default function SuperAdminSidebar({
     { id: 'address_requests', label: 'Address Requests', icon: MapPin, badge: pendingAddressCount },
     { id: 'doc_requests', label: 'Document KYC Requests', icon: FileCheck, badge: pendingDocCount },
     { id: 'item_deletions', label: 'Item Deletions', icon: Trash2, badge: pendingItemDeletionCount },
+    { id: 'account_deletions', label: 'Account Deletions', icon: UserX, badge: pendingAccountDeletionCount },
     { id: 'reviews', label: 'Reviews & Ratings', icon: Star },
     { id: 'settings', label: 'Platform Settings', icon: Settings },
   ];

@@ -413,7 +413,7 @@ export default function UserAnalyticsView({ onRefresh }) {
           background: '#0f172a', color: '#e2e8f0', borderRadius: 12,
           padding: '16px 20px', fontSize: '0.8rem', lineHeight: 1.7,
           overflowX: 'auto', margin: 0, fontFamily: 'monospace'
-        }}>{`POST https://api.tiffinzy.shop/api/events/track/
+        }}>{`POST https://swinzy-backend.vercel.app/api/events/track/
 Content-Type: application/json
 
 {

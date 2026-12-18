@@ -16,6 +16,7 @@ import OrdersView from '../pages/OrdersView';
 import VendorsView from '../pages/VendorsView';
 import MenuManagementView from '../pages/MenuManagementView';
 import MasterExtrasView from '../pages/MasterExtrasView';
+import HeroBannersView from '../pages/HeroBannersView';
 import CustomersView from '../pages/CustomersView';
 import SubscriptionsView from '../pages/SubscriptionsView';
 import ReviewsView from '../pages/ReviewsView';
@@ -23,6 +24,7 @@ import CitiesView from '../pages/CitiesView';
 import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
+import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import AreaSurveysView from '../pages/AreaSurveysView';
 import UserAnalyticsView from '../pages/UserAnalyticsView';
@@ -60,6 +62,7 @@ export default function SuperAdminApp({
   const [citiesList, setCitiesList] = useState([]);
   const [addressRequests, setAddressRequests] = useState([]);
   const [vendorDocuments, setVendorDocuments] = useState([]);
+  const [accountDeletionRequests, setAccountDeletionRequests] = useState([]);
 
   // City Admin Table Data State (Directly populated from PostgreSQL Database)
   const [cityAdminsTable, setCityAdminsTable] = useState([]);
@@ -174,6 +177,14 @@ export default function SuperAdminApp({
           setVendorDocuments(d.data || []);
         }
       } catch (e) { console.error('Failed to load documents:', e); }
+      // 9. Fetch Account Deletion Requests
+      try {
+        const res = await apiFetch('/admin/deletion-requests/');
+        if (res.ok) {
+          const d = await res.json();
+          setAccountDeletionRequests(d.data || []);
+        }
+      } catch (e) { console.error('Failed to load deletion requests:', e); }
 
       // Refresh City Admin Table from Backend PostgreSQL Database
       try {
@@ -491,6 +502,33 @@ export default function SuperAdminApp({
     }
   };
 
+  const handleAccountDeletionAction = async (requestId, action, reason = '') => {
+    try {
+      const body = {
+        action,
+        admin_notes: reason,
+        admin_id: adminUser?.id
+      };
+      const response = await apiFetch('/admin/deletion-requests/' + requestId + '/action/', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      const resData = await response.json();
+      if (response.ok && resData.success) {
+        showToast(
+          action === 'approve'
+            ? 'Account deletion approved and account deactivated.'
+            : 'Account deletion request rejected.'
+        );
+        fetchAllData(true);
+      } else {
+        showToast(resData.error || 'Failed to process account deletion action.', 'error');
+      }
+    } catch (err) {
+      showToast('Error: ' + err.message, 'error');
+    }
+  };
+
   const handleItemDeletionAction = async (itemId, action, reason = '') => {
     try {
       const body = { action };
@@ -523,6 +561,7 @@ export default function SuperAdminApp({
         pendingAddressCount={addressRequests.filter(r => r.status === 'pending').length}
         pendingDocCount={vendorDocuments.filter(d => !d.is_verified).length}
         pendingItemDeletionCount={items.filter(i => i.deletion_requested === true).length}
+        pendingAccountDeletionCount={accountDeletionRequests.filter(r => r.status === 'pending').length}
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -638,6 +677,13 @@ export default function SuperAdminApp({
                   onToast={showToast}
                 />
               )}
+              {activeTab === 'hero_banners' && (
+                <HeroBannersView
+                  vendors={vendors}
+                  searchQuery={searchQuery}
+                  onToast={showToast}
+                />
+              )}
               {activeTab === 'customers' && (
                 <CustomersView
                   customers={customers}
@@ -712,6 +758,16 @@ export default function SuperAdminApp({
                   searchQuery={searchQuery}
                   onRefresh={() => fetchAllData(true)}
                   handleItemDeletionAction={handleItemDeletionAction}
+                />
+              )}
+              {activeTab === 'account_deletions' && (
+                <AccountDeletionRequestsView
+                  requests={accountDeletionRequests}
+                  citiesList={citiesList}
+                  searchQuery={searchQuery}
+                  onRefresh={() => fetchAllData(true)}
+                  handleAccountDeletionAction={handleAccountDeletionAction}
+                  isRefreshing={isRefreshing}
                 />
               )}
 

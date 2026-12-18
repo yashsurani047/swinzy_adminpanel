@@ -1,0 +1,7 @@
+Swinzy_backend
+.venv
+node_modules
+dist
+dist-city
+.git
+.DS_Store

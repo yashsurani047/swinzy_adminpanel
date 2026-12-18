@@ -11,8 +11,9 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
-      setAuthError('Please fill in both email and password.');
+    const identifier = email.trim();
+    if (!identifier || !password) {
+      setAuthError('Please fill in both email/username and password.');
       return;
     }
     setIsLoggingIn(true);
@@ -22,7 +23,11 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
       const response = await fetch(`${API_BASE}/admin/login/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          username: identifier,
+          email: identifier,
+          password,
+        }),
       });
       const data = await response.json();
 

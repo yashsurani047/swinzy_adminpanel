@@ -1,6 +1,4 @@
-export const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? 'http://127.0.0.1:8000/api'
-  : 'https://api.tiffinzy.shop/api';
+export const API_BASE = import.meta.env.VITE_API_BASE || 'https://swinzy-backend.vercel.app/api';
 
 export const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('admin_token');

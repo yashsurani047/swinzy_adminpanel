@@ -22,6 +22,7 @@ import SubscriptionsView from '../pages/SubscriptionsView';
 import AddressRequestsView from '../pages/AddressRequestsView';
 import DocumentRequestsView from '../pages/DocumentRequestsView';
 import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
+import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 
 // Modals
@@ -53,6 +54,7 @@ export default function CityAdminApp() {
   const [subscriptions, setSubscriptions] = useState([]);
   const [addressRequests, setAddressRequests] = useState([]);
   const [vendorDocuments, setVendorDocuments] = useState([]);
+  const [accountDeletionRequests, setAccountDeletionRequests] = useState([]);
 
   // Loading States
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -139,6 +141,15 @@ export default function CityAdminApp() {
           setVendorDocuments(d.data || []);
         }
       } catch (e) { console.error('Failed to load documents:', e); }
+      // 8. Fetch Account Deletion Requests
+      try {
+        const cityParam = currentCityAdmin?.city_name ? ('?city=' + encodeURIComponent(currentCityAdmin.city_name)) : '';
+        const res = await apiFetch('/admin/deletion-requests/' + cityParam);
+        if (res.ok) {
+          const d = await res.json();
+          setAccountDeletionRequests(d.data || []);
+        }
+      } catch (e) { console.error('Failed to load deletion requests:', e); }
 
     } catch (err) {
       showToast('Error syncing city data', 'error');
@@ -423,6 +434,42 @@ export default function CityAdminApp() {
     }
   };
 
+  const cityAccountDeletionRequests = useMemo(() => {
+    if (!cityName) return accountDeletionRequests;
+    return accountDeletionRequests.filter(r => (r.city || '').toLowerCase() === cityName);
+  }, [accountDeletionRequests, cityName]);
+
+  const pendingAccountDeletionCount = useMemo(() => {
+    return cityAccountDeletionRequests.filter(r => r.status === 'pending').length;
+  }, [cityAccountDeletionRequests]);
+
+  const handleAccountDeletionAction = async (requestId, action, reason = '') => {
+    try {
+      const body = {
+        action,
+        admin_notes: reason,
+        admin_id: currentCityAdmin?.id
+      };
+      const response = await apiFetch('/admin/deletion-requests/' + requestId + '/action/', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      const resData = await response.json();
+      if (response.ok && resData.success) {
+        showToast(
+          action === 'approve'
+            ? 'Account deletion approved. Account deactivated.'
+            : 'Account deletion request rejected.'
+        );
+        fetchCityData(true);
+      } else {
+        showToast(resData.error || 'Failed to process account deletion.', 'error');
+      }
+    } catch (err) {
+      showToast('Error: ' + err.message, 'error');
+    }
+  };
+
   const handleItemDeletionAction = async (itemId, action, reason = '') => {
     if (!checkAuthority('can_manage_item_deletions', 'Item Deletion Requests')) return;
     try {
@@ -483,6 +530,7 @@ export default function CityAdminApp() {
         pendingAddressCount={cityAddressRequests.filter(r => r.status === 'pending').length}
         pendingDocCount={cityVendorDocuments.filter(d => !d.is_verified).length}
         pendingItemDeletionCount={cityItems.filter(i => i.deletion_requested === true).length}
+        pendingAccountDeletionCount={pendingAccountDeletionCount}
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -611,6 +659,16 @@ export default function CityAdminApp() {
                   onRefresh={() => fetchCityData(true)}
                   handleItemDeletionAction={handleItemDeletionAction}
                   cityScope={currentCityAdmin.city_name}
+                />
+              )}
+              {activeTab === 'account_deletions' && (
+                <AccountDeletionRequestsView
+                  requests={cityAccountDeletionRequests}
+                  searchQuery={searchQuery}
+                  onRefresh={() => fetchCityData(true)}
+                  handleAccountDeletionAction={handleAccountDeletionAction}
+                  cityScope={currentCityAdmin.city_name}
+                  isRefreshing={isRefreshing}
                 />
               )}
 
