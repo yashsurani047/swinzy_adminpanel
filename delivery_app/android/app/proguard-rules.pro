@@ -48,3 +48,17 @@
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
 }
+
+# AndroidX Room & WorkManager (R8 fullMode strips reflective constructors)
+-keep class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    <init>();
+}
+-keep class * extends androidx.work.InputMerger {
+    public <init>(...);
+}
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(...);
+}

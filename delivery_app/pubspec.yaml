@@ -1,7 +1,7 @@
 name: delivery_app
 description: "Dedicated Delivery Partner Application for Swinzy"
 publish_to: "none"
-version: 1.0.4+11
+version: 1.0.4+13
 
 environment:
   sdk: ^3.8.1
