@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.tiffinzy.shop</domain>
+        <!--
+          Pins are on the Let's Encrypt / ISRG ROOT keys, not the leaf or
+          intermediate: those rotate every few months and would hard-brick the
+          app. (The previous pin matched no certificate in the live chain.)
+          Multiple pins = backup pins. After `expiration` Android stops
+          enforcing pinning rather than failing closed.
+        -->
+        <pin-set expiration="2030-01-01">
+            <!-- ISRG Root YE (current chain: YE1 -> Root YE) -->
+            <pin digest="SHA-256">sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=</pin>
+            <!-- ISRG Root X2 (ECDSA root, valid until 2040) -->
+            <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>
+            <!-- ISRG Root X1 (RSA root, valid until 2035) -->
+            <pin digest="SHA-256">C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=</pin>
+        </pin-set>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system"/>
+            <certificates src="user"/>
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

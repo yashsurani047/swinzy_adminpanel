@@ -1,0 +1,42 @@
+name: delivery_app
+description: "Dedicated Delivery Partner Application for Swinzy"
+publish_to: "none"
+version: 1.0.3+10
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  intl: ^0.20.2
+  firebase_core: ^4.5.0
+  firebase_auth: ^6.1.4
+  firebase_messaging: ^16.7.0
+  pinput: ^5.0.0
+  shared_preferences: ^2.5.3
+  flutter_secure_storage: ^9.2.2
+  http: ^1.6.0
+  flutter_riverpod: ^3.3.1
+  geolocator: ^14.0.2
+  geocoding: ^3.0.0
+  url_launcher: ^6.3.2
+  google_fonts: ^6.2.1
+  web_socket_channel: ^3.0.1
+  connectivity_plus: ^6.1.0
+  permission_handler: ^11.3.1
+  flutter_local_notifications: ^18.0.1
+  google_sign_in: ^6.2.2
+  google_mobile_ads: ^9.3.0
+  firebase_analytics: ^12.6.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/

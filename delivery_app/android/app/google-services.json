@@ -1,0 +1,282 @@
+{
+  "project_info": {
+    "project_number": "1047883315113",
+    "project_id": "tiffinbites",
+    "storage_bucket": "tiffinbites.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:8563e580e576b6cf2d36b8",
+        "android_client_info": {
+          "package_name": "com.example.tifin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-0mk2s7u2iqsd05nsl6baki7ob9m15d95.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.tifin",
+            "certificate_hash": "38fcd48d7b765b3db8fdb27e0e5200c3c0bf77e3"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:78947a6fbe0b581e2d36b8",
+        "android_client_info": {
+          "package_name": "com.swinzy.customer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-om6sul27som46oiiajs4rbgja7s50olh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swinzy.customer",
+            "certificate_hash": "25f3b4747328bfe338d11f974667132afda01949"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:2777c20fc1a91cbb2d36b8",
+        "android_client_info": {
+          "package_name": "com.swinzy.delivery"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-ch7ffgrcppt48naemioivkn1jmioiujb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swinzy.delivery",
+            "certificate_hash": "d2139b1c6af03481ad14020a0922e53e20d19f8e"
+          }
+        },
+        {
+          "client_id": "1047883315113-dpct3cfc4jp233llns3kc62h7hs40i21.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swinzy.delivery",
+            "certificate_hash": "38fcd48d7b765b3db8fdb27e0e5200c3c0bf77e3"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:d0c40f88562f08832d36b8",
+        "android_client_info": {
+          "package_name": "com.swinzy.partner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-bmqsrkgg0qquad301eh1ncgjjpvqos0t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swinzy.partner",
+            "certificate_hash": "38fcd48d7b765b3db8fdb27e0e5200c3c0bf77e3"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:449fda62e673d9742d36b8",
+        "android_client_info": {
+          "package_name": "com.tiffinzy.customer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-vcvb7cshvtvf7okieab6r8o8nosrkrth.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tiffinzy.customer",
+            "certificate_hash": "38fcd48d7b765b3db8fdb27e0e5200c3c0bf77e3"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1047883315113:android:14c9e4cd8195c92e2d36b8",
+        "android_client_info": {
+          "package_name": "com.tiffinzy.partner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1047883315113-ahgspnpbtl39db6qjk2os0ist2t46u01.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tiffinzy.partner",
+            "certificate_hash": "38fcd48d7b765b3db8fdb27e0e5200c3c0bf77e3"
+          }
+        },
+        {
+          "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfRgzLB09bTe_cjvvqFgKNwWRkm4tK7yE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1047883315113-l81hi95e9d8nfumm0lansfi480uds6mt.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1047883315113-t88elb7hd24pdeadm5dtcd9qmqqp9i0n.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tifin"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
