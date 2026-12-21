@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/ad_config.dart';
 import '../models/ad_models.dart';
 import '../services/ad_config_service.dart';
 import '../services/admob_service.dart';
@@ -104,7 +105,9 @@ class AdController extends Notifier<AdState> {
     required bool hasActiveDeliveries,
     required bool isNative,
   }) {
-    if (hasActiveDeliveries || state.isSuppressed) {
+    if (!AdConfig.isSupportedMobilePlatform ||
+        hasActiveDeliveries ||
+        state.isSuppressed) {
       return ResolvedAdSlot.hidden;
     }
 
@@ -150,5 +153,7 @@ final canShowRiderAdsProvider = Provider<bool>((ref) {
   final activeOrders = ref.watch(
     riderOrdersProvider.select((s) => s.activeOrders),
   );
-  return activeOrders.isEmpty && !adState.isSuppressed;
+  return AdConfig.isSupportedMobilePlatform &&
+      activeOrders.isEmpty &&
+      !adState.isSuppressed;
 });

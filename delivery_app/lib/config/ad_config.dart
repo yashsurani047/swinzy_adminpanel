@@ -40,9 +40,7 @@ class AdConfig {
   );
 
   static bool get isSupportedMobilePlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static String resolveBannerUnitId({
     String? remoteAndroidId,
@@ -83,13 +81,14 @@ class AdConfig {
     if (!isSupportedMobilePlatform) return '';
 
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    final testId = isAndroid ? androidTestId : iosTestId;
+    if (!isAndroid) return '';
+    final testId = androidTestId;
     if (kDebugMode) return testId;
 
-    final remoteId = (isAndroid ? remoteAndroidId : remoteIosId)?.trim() ?? '';
+    final remoteId = (remoteAndroidId ?? '').trim();
     if (remoteId.isNotEmpty) return remoteId;
 
-    final prodId = isAndroid ? androidProdId : iosProdId;
+    final prodId = androidProdId;
     if (prodId.isNotEmpty) return prodId;
 
     return testId;

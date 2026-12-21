@@ -1,7 +1,7 @@
 name: delivery_app
 description: "Dedicated Delivery Partner Application for Swinzy"
 publish_to: "none"
-version: 1.0.3+10
+version: 1.0.4+11
 
 environment:
   sdk: ^3.8.1
@@ -40,3 +40,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - shorebird.yaml
