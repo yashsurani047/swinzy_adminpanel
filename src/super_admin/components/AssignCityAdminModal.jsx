@@ -3,15 +3,11 @@ import {
   X,
   Building2,
   User,
-  KeyRound,
   Mail,
   Phone,
   ShieldCheck,
   CheckSquare,
-  Square,
-  Eye,
-  EyeOff,
-  Sparkles
+  Square
 } from 'lucide-react';
 import { CITY_ADMIN_PERMISSIONS } from '../../services/cityAdminService';
 
@@ -24,8 +20,6 @@ export default function AssignCityAdminModal({
 }) {
   const [cityName, setCityName] = useState('');
   const [customCity, setCustomCity] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -33,7 +27,7 @@ export default function AssignCityAdminModal({
   const [selectedPermissions, setSelectedPermissions] = useState(
     CITY_ADMIN_PERMISSIONS.map(p => p.id)
   );
-  const [showPassword, setShowPassword] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   // Default popular cities list if availableCities is empty
@@ -48,8 +42,6 @@ export default function AssignCityAdminModal({
       if (editingAdmin) {
         setCityName(editingAdmin.city_name || '');
         setCustomCity('');
-        setUsername(editingAdmin.username || '');
-        setPassword(editingAdmin.password || '');
         setName(editingAdmin.name || '');
         setEmail(editingAdmin.email || '');
         setPhone(editingAdmin.phone || '');
@@ -58,10 +50,6 @@ export default function AssignCityAdminModal({
       } else {
         setCityName(allCitiesList[0] || 'Rajkot');
         setCustomCity('');
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$';
-        let securePw = '';
-        for (let i = 0; i < 10; i++) securePw += chars.charAt(Math.floor(Math.random() * chars.length));
-        setPassword(securePw);
         setName('');
         setEmail('');
         setPhone('');
@@ -69,31 +57,9 @@ export default function AssignCityAdminModal({
         setSelectedPermissions(CITY_ADMIN_PERMISSIONS.map(p => p.id));
       }
       setError('');
-      setShowPassword(false);
+      setIsSaving(false);
     }
   }, [isOpen, editingAdmin]);
-
-  // Auto-suggest username when city changes (only in add mode if user hasn't typed custom)
-  const handleCityChange = (newCity) => {
-    setCityName(newCity);
-    if (!editingAdmin && newCity !== 'Custom') {
-      const suggestedUser = `${newCity.toLowerCase().replace(/[^a-z0-9]/g, '')}_admin`;
-      setUsername(suggestedUser);
-      if (!email || email.includes('@tiffinzy.com')) {
-        setEmail(`${newCity.toLowerCase()}admin@tiffinzy.com`);
-      }
-    }
-  };
-
-  const generateRandomPassword = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$';
-    let res = '';
-    for (let i = 0; i < 10; i++) {
-      res += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setPassword(res);
-    setShowPassword(true);
-  };
 
   const togglePermission = (permId) => {
     setSelectedPermissions(prev =>
@@ -104,37 +70,38 @@ export default function AssignCityAdminModal({
   const handleSelectAll = () => setSelectedPermissions(CITY_ADMIN_PERMISSIONS.map(p => p.id));
   const handleDeselectAll = () => setSelectedPermissions([]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const finalCity = cityName === 'Custom' ? customCity.trim() : cityName.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
     if (!finalCity) {
       setError('Please specify an authorized city jurisdiction.');
       return;
     }
-    if (!username.trim()) {
-      setError('Username is required for City Admin portal login.');
-      return;
-    }
-    if (!password.trim()) {
-      setError('Password is required.');
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('A valid City Admin email address is required for OTP portal login.');
       return;
     }
 
+    setIsSaving(true);
+    setError('');
+
     try {
-      onSave({
+      await onSave({
         city_name: finalCity,
-        username: username.trim().toLowerCase(),
-        password: password.trim(),
+        email: cleanEmail,
+        username: cleanEmail.split('@')[0],
         name: name.trim() || `${finalCity} City Admin`,
-        email: email.trim() || `${username.trim().toLowerCase()}@tiffinzy.com`,
         phone: phone.trim(),
         role_title: roleTitle.trim() || 'City Operations Director',
         permissions: selectedPermissions
       });
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to save City Admin credentials.');
+      setError(err.message || 'Failed to save City Admin details.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -182,10 +149,10 @@ export default function AssignCityAdminModal({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-main)' }}>
-                {editingAdmin ? 'Edit City Admin Credentials' : 'Assign New City Admin'}
+                {editingAdmin ? 'Edit City Admin Access' : 'Assign New City Admin'}
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                Super Admin exclusive: Designate city jurisdiction, username, and login password.
+                Super Admin exclusive: Authorize a City Admin email (OTP login) and city jurisdiction.
               </p>
             </div>
           </div>
@@ -222,7 +189,7 @@ export default function AssignCityAdminModal({
               <div style={{ display: 'flex', gap: '10px' }}>
                 <select
                   value={cityName}
-                  onChange={e => handleCityChange(e.target.value)}
+                  onChange={e => setCityName(e.target.value)}
                   style={{
                     flex: 1,
                     padding: '10px 14px',
@@ -246,12 +213,7 @@ export default function AssignCityAdminModal({
                     type="text"
                     placeholder="Enter city name (e.g. Navsari, Anand)..."
                     value={customCity}
-                    onChange={e => {
-                      setCustomCity(e.target.value);
-                      if (!editingAdmin && e.target.value) {
-                        setUsername(`${e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '')}_admin`);
-                      }
-                    }}
+                    onChange={e => setCustomCity(e.target.value)}
                     required
                     style={{
                       width: '100%',
@@ -265,7 +227,7 @@ export default function AssignCityAdminModal({
               )}
             </div>
 
-            {/* Login Credentials Group */}
+            {/* Authorized Login Email Group */}
             <div style={{
               background: 'var(--bg-card-alt, #f8fafc)',
               border: '1px solid var(--border-color)',
@@ -273,80 +235,26 @@ export default function AssignCityAdminModal({
               padding: '16px',
               marginBottom: '20px'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-color)', marginBottom: '12px' }}>
-                <KeyRound size={16} />
-                <span>OFFICIAL PORTAL LOGIN CREDENTIALS</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-color)', marginBottom: '6px' }}>
+                <Mail size={16} />
+                <span>AUTHORIZED CITY PORTAL EMAIL (OTP LOGIN)</span>
               </div>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 12px' }}>
+                The City Admin will enter this email on the City Portal and receive a 6-digit verification OTP to sign in.
+              </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                    Username <span style={{ color: '#dc2626' }}>*</span>
-                  </label>
-                  <div className="input-wrapper" style={{ margin: 0 }}>
-                    <User className="input-icon" size={15} />
-                    <input
-                      type="text"
-                      placeholder="e.g. surat_admin"
-                      value={username}
-                      onChange={e => setUsername(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                    <label style={{ fontSize: '0.8rem', fontWeight: '700' }}>
-                      Password <span style={{ color: '#dc2626' }}>*</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={generateRandomPassword}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--primary-color)',
-                        fontSize: '0.72rem',
-                        fontWeight: '700',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        padding: 0
-                      }}
-                    >
-                      <Sparkles size={11} /> Generate
-                    </button>
-                  </div>
-                  <div className="input-wrapper" style={{ margin: 0, position: 'relative' }}>
-                    <KeyRound className="input-icon" size={15} />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="Enter password..."
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      required
-                      style={{ paddingRight: '36px' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(p => !p)}
-                      style={{
-                        position: 'absolute',
-                        right: '10px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: 'var(--text-muted)'
-                      }}
-                    >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
+              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
+                City Admin Email Address <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <div className="input-wrapper" style={{ margin: 0 }}>
+                <Mail className="input-icon" size={15} />
+                <input
+                  type="email"
+                  placeholder="e.g. rajkot.admin@gmail.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                />
               </div>
             </div>
 
@@ -386,22 +294,7 @@ export default function AssignCityAdminModal({
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                  Email Address
-                </label>
-                <div className="input-wrapper" style={{ margin: 0 }}>
-                  <Mail className="input-icon" size={15} />
-                  <input
-                    type="email"
-                    placeholder="e.g. surat.admin@tiffinzy.com"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div>
+              <div style={{ gridColumn: '1 / -1' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
                   Phone Number
                 </label>
@@ -505,6 +398,7 @@ export default function AssignCityAdminModal({
             type="button"
             className="btn-secondary"
             onClick={onClose}
+            disabled={isSaving}
             style={{ padding: '8px 16px', fontSize: '0.85rem' }}
           >
             Cancel
@@ -513,6 +407,7 @@ export default function AssignCityAdminModal({
             type="submit"
             form="assign-city-admin-form"
             className="btn-primary"
+            disabled={isSaving}
             style={{
               padding: '8px 20px',
               fontSize: '0.85rem',
@@ -523,7 +418,7 @@ export default function AssignCityAdminModal({
             }}
           >
             <ShieldCheck size={16} />
-            <span>{editingAdmin ? 'Save Credentials' : 'Assign City Admin'}</span>
+            <span>{isSaving ? 'Saving...' : (editingAdmin ? 'Save Changes' : 'Assign City Admin')}</span>
           </button>
         </div>
       </div>

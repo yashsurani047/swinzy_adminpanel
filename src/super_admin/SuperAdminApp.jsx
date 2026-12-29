@@ -291,7 +291,7 @@ export default function SuperAdminApp({
     try {
       if (editingCityAdmin) {
         await cityAdminService.updateCityAdmin(editingCityAdmin.id, formData);
-        showToast(`City Admin credentials for ${formData.city_name} updated successfully in database.`);
+        showToast(`City Admin access for ${formData.city_name} updated successfully in database.`);
       } else {
         await cityAdminService.createCityAdmin(formData);
         showToast(`City Admin for ${formData.city_name} assigned and saved to database successfully.`);
@@ -300,6 +300,7 @@ export default function SuperAdminApp({
       setCityAdminsTable(freshTable);
     } catch (e) {
       showToast(e.message, 'error');
+      throw e;
     }
   };
 

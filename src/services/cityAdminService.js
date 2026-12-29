@@ -124,25 +124,32 @@ export const cityAdminService = {
 
   // Super Admin: Assign / Create a New City Admin directly in PostgreSQL
   createCityAdmin: async (formData) => {
-    const username = (formData.username || '').trim().toLowerCase();
-    const email = (formData.email || `${username}@tiffinzy.com`).trim().toLowerCase();
+    const email = (formData.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      throw new Error('A valid City Admin email address is required.');
+    }
+    const username = (formData.username || email.split('@')[0] || '').trim().toLowerCase();
+
+    const payload = {
+      name: formData.name || `${formData.city_name} City Admin`,
+      email,
+      username,
+      city_name: formData.city_name,
+      phone: formData.phone || '',
+      role_title: formData.role_title || `${formData.city_name} Operations Director`,
+      permissions: formData.permissions && formData.permissions.length > 0
+        ? formData.permissions
+        : CITY_ADMIN_PERMISSIONS.map(p => p.id),
+      is_approved: true,
+      status: 1
+    };
+    if (formData.password) {
+      payload.password = formData.password;
+    }
 
     const res = await apiFetch('/city-admins/', {
       method: 'POST',
-      body: JSON.stringify({
-        name: formData.name || `${formData.city_name} City Admin`,
-        email: email,
-        username: username || `${(formData.city_name || 'city').toLowerCase()}_admin`,
-        password: formData.password || 'password123',
-        city_name: formData.city_name,
-        phone: formData.phone || '',
-        role_title: formData.role_title || `${formData.city_name} Operations Director`,
-        permissions: formData.permissions && formData.permissions.length > 0
-          ? formData.permissions
-          : CITY_ADMIN_PERMISSIONS.map(p => p.id),
-        is_approved: true,
-        status: 1
-      })
+      body: JSON.stringify(payload)
     });
 
     const json = await res.json();
@@ -203,18 +210,39 @@ export const cityAdminService = {
     };
   },
 
-  // Authenticate City Admin Login against PostgreSQL
-  authenticateCityAdmin: async (identifier, password) => {
-    const cleanId = (identifier || '').trim().toLowerCase();
-    const cleanPw = (password || '').trim();
-
+  // Send Verification OTP to authorized City Admin email
+  sendCityAdminOtp: async (email) => {
+    const cleanEmail = (email || '').trim().toLowerCase();
     try {
-      const res = await apiFetch('/admin/login/', {
+      const res = await apiFetch('/admin/send-otp/', {
         method: 'POST',
         body: JSON.stringify({
-          username: cleanId,
-          email: cleanId,
-          password: cleanPw
+          email: cleanEmail,
+          portal: 'city_admin'
+        })
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        return { success: true, message: json.message };
+      }
+      return { success: false, error: json.error || 'Failed to send verification OTP.' };
+    } catch (e) {
+      return { success: false, error: 'Database connection failed: ' + e.message };
+    }
+  },
+
+  // Verify Email OTP for City Admin login
+  verifyCityAdminOtp: async (email, otp) => {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanOtp = (otp || '').replace(/\D/g, '').slice(0, 6);
+
+    try {
+      const res = await apiFetch('/admin/verify-otp/', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: cleanEmail,
+          otp: cleanOtp,
+          portal: 'city_admin'
         })
       });
       const json = await res.json();
@@ -224,8 +252,7 @@ export const cityAdminService = {
           id: String(u.id),
           name: u.name,
           email: u.email,
-          username: u.username || cleanId,
-          password: cleanPw,
+          username: u.username || cleanEmail.split('@')[0],
           city_name: u.city_name || '',
           district: u.city_name || '',
           state: 'Gujarat',
@@ -241,9 +268,8 @@ export const cityAdminService = {
           localStorage.setItem('admin_token', json.access_token);
         }
         return { success: true, cityAdmin: cityAdminObj };
-      } else {
-        return { success: false, error: json.error || 'Invalid credentials or unauthorized account.' };
       }
+      return { success: false, error: json.error || 'Invalid or expired verification OTP.' };
     } catch (e) {
       return { success: false, error: 'Database connection failed: ' + e.message };
     }

@@ -4,7 +4,6 @@ import {
   Search,
   Mail,
   Phone,
-  KeyRound,
   Lock,
   Unlock,
   LogIn,
@@ -12,10 +11,7 @@ import {
   XCircle,
   UserPlus,
   Edit2,
-  Trash2,
-  User,
-  Eye,
-  EyeOff
+  Trash2
 } from 'lucide-react';
 import { CITY_ADMIN_PERMISSIONS } from '../../services/cityAdminService';
 import Pagination from '../../components/ui/Pagination';
@@ -34,14 +30,6 @@ export default function CityAdminsTableView({
   const [selectedCityFilter, setSelectedCityFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
-  const [revealedPasswords, setRevealedPasswords] = useState({});
-
-  const togglePasswordVisibility = (adminId) => {
-    setRevealedPasswords(prev => ({
-      ...prev,
-      [adminId]: !prev[adminId]
-    }));
-  };
 
   const approvedAdmins = useMemo(() => {
     return cityAdmins.filter(a => a.is_approved && a.status === 'approved');
@@ -85,9 +73,9 @@ export default function CityAdminsTableView({
               <ShieldCheck size={14} /> Database Table: city_admin
             </span>
           </div>
-          <h2>City Admins Table & Credentials</h2>
+          <h2>City Admins & Authorized Emails</h2>
           <p>
-            Master list of all authorized City Admins with designated city jurisdictions, system credentials, and active permissions.
+            Master list of all authorized City Admins with designated city jurisdictions, OTP login emails, and active permissions.
           </p>
         </div>
 
@@ -231,7 +219,7 @@ export default function CityAdminsTableView({
                     </span>
                   </div>
 
-                  {/* Credentials Box */}
+                  {/* Authorized OTP Login Email Box */}
                   <div style={{
                     background: 'rgba(98, 0, 238, 0.04)',
                     border: '1px dashed rgba(98, 0, 238, 0.25)',
@@ -243,59 +231,32 @@ export default function CityAdminsTableView({
                     gap: '6px',
                     fontSize: '0.82rem'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <User size={14} color="var(--primary-color)" />
-                      <span style={{ color: 'var(--text-muted)' }}>Username:</span>
-                      <strong style={{ color: 'var(--primary-color)' }}>
-                        @{admin.username || (admin.email ? admin.email.split('@')[0] : 'admin')}
-                      </strong>
-                    </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <KeyRound size={14} color="var(--primary-color)" />
-                        <span style={{ color: 'var(--text-muted)' }}>Password:</span>
-                        <code style={{
-                          background: '#ffffff',
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          border: '1px solid var(--border-color)',
-                          fontWeight: '700',
-                          letterSpacing: revealedPasswords[admin.id] ? 'normal' : '2px',
-                          fontSize: '0.85rem'
-                        }}>
-                          {revealedPasswords[admin.id] ? (admin.password || '••••••••') : '••••••••'}
-                        </code>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => togglePasswordVisibility(admin.id)}
-                        title={revealedPasswords[admin.id] ? "Hide password" : "Reveal password"}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          color: '#64748b',
-                          display: 'flex',
-                          alignItems: 'center',
-                          padding: '2px 4px',
-                          borderRadius: '4px'
-                        }}
-                      >
-                        {revealedPasswords[admin.id] ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
+                      <span style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                        Authorized OTP Login Email
+                      </span>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: '700',
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        background: '#ede9fe',
+                        color: 'var(--primary-color)'
+                      }}>
+                        Email OTP
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary-color)', fontWeight: '700', wordBreak: 'break-all' }}>
+                      <Mail size={14} style={{ flexShrink: 0 }} />
+                      <span>{admin.email}</span>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.8rem', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)' }}>
-                      <Mail size={13} /> <span style={{ color: 'var(--text-main)' }}>{admin.email}</span>
+                  {admin.phone && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                      <Phone size={13} /> <span>{admin.phone}</span>
                     </div>
-                    {admin.phone && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)' }}>
-                        <Phone size={13} /> <span>{admin.phone}</span>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   <div style={{ marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '4px' }}>
