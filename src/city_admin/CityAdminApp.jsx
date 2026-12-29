@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { cityAdminService } from '../services/cityAdminService';
 import { computePlatformStats } from '../utils/analyticsUtils';
+import { readPortalCache, clearPortalCache, loadPortalSlicesInParallel } from '../services/portalCache';
 
 // Layout & UI
 import CityAdminSidebar from './components/CityAdminSidebar';
@@ -48,20 +49,25 @@ export default function CityAdminApp() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  const cacheKey = currentCityAdmin?.city_name
+    ? `city_admin_${currentCityAdmin.city_name.trim().toLowerCase()}`
+    : null;
+  const initialCache = useMemo(() => readPortalCache(cacheKey), [cacheKey]);
+
   // Global Backend Data (to be filtered by city)
-  const [orders, setOrders] = useState([]);
-  const [vendors, setVendors] = useState([]);
-  const [items, setItems] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [subscriptions, setSubscriptions] = useState([]);
-  const [addressRequests, setAddressRequests] = useState([]);
-  const [vendorDocuments, setVendorDocuments] = useState([]);
-  const [accountDeletionRequests, setAccountDeletionRequests] = useState([]);
-  const [dailyDeliverySummary, setDailyDeliverySummary] = useState(null);
+  const [orders, setOrders] = useState(() => initialCache?.orders || []);
+  const [vendors, setVendors] = useState(() => initialCache?.vendors || []);
+  const [items, setItems] = useState(() => initialCache?.items || []);
+  const [customers, setCustomers] = useState(() => initialCache?.customers || []);
+  const [subscriptions, setSubscriptions] = useState(() => initialCache?.subscriptions || []);
+  const [addressRequests, setAddressRequests] = useState(() => initialCache?.addressRequests || []);
+  const [vendorDocuments, setVendorDocuments] = useState(() => initialCache?.vendorDocuments || []);
+  const [accountDeletionRequests, setAccountDeletionRequests] = useState(() => initialCache?.accountDeletionRequests || []);
+  const [dailyDeliverySummary, setDailyDeliverySummary] = useState(() => initialCache?.dailyDeliverySummary || null);
 
   // Loading States
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(() => !initialCache);
 
   // Modals State
   const [selectedVendor, setSelectedVendor] = useState(null);
@@ -76,102 +82,51 @@ export default function CityAdminApp() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Fetch Global Data to Scope Locally
+  // Fetch Global Data Concurrently to Scope Locally
   const fetchCityData = useCallback(async (showPullIndicator = false) => {
-    if (showPullIndicator) setIsRefreshing(true);
-    else setIsInitialLoading(true);
+    const activeCityName = currentCityAdmin?.city_name?.trim();
+    const activeCacheKey = activeCityName
+      ? `city_admin_${activeCityName.toLowerCase()}`
+      : 'city_admin_default';
+    const hasCachedData = Boolean(readPortalCache(activeCacheKey));
+
+    if (showPullIndicator || hasCachedData) {
+      setIsRefreshing(true);
+    } else {
+      setIsInitialLoading(true);
+    }
+
+    const cityParam = activeCityName ? `?city=${encodeURIComponent(activeCityName)}` : '';
 
     try {
-      // 1. Fetch Users
-      try {
-        const res = await apiFetch('/users/list/');
-        if (res.ok) {
-          const d = await res.json();
-          setCustomers(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load users:', e); }
-
-      // 2. Fetch Orders
-      try {
-        const res = await apiFetch('/orders/my-orders/');
-        if (res.ok) {
-          const d = await res.json();
-          setOrders(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load orders:', e); }
-
-      // 3. Fetch Items
-      try {
-        const res = await apiFetch('/kitchen/all-items/');
-        if (res.ok) {
-          const d = await res.json();
-          setItems(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load items:', e); }
-
-      // 4. Fetch Vendors
-      try {
-        const res = await apiFetch('/vendors/');
-        if (res.ok) {
-          const d = await res.json();
-          setVendors(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load vendors:', e); }
-
-      // 5. Fetch Subscriptions
-      try {
-        const res = await apiFetch('/orders/subscriptions/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setSubscriptions(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load subscriptions:', e); }
-
-      // 6. Fetch Address Requests
-      try {
-        const res = await apiFetch('/vendors/address-change-requests/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setAddressRequests(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load address requests:', e); }
-
-      // 7. Fetch Documents
-      try {
-        const res = await apiFetch('/vendors/documents/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setVendorDocuments(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load documents:', e); }
-      // 8. Fetch Account Deletion Requests
-      try {
-        const cityParam = currentCityAdmin?.city_name ? ('?city=' + encodeURIComponent(currentCityAdmin.city_name)) : '';
-        const res = await apiFetch('/admin/deletion-requests/' + cityParam);
-        if (res.ok) {
-          const d = await res.json();
-          setAccountDeletionRequests(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load deletion requests:', e); }
-
-      // 9. Fetch Today's Daily Delivery / Rider Duty Summary
-      try {
-        const res = await apiFetch('/orders/daily-delivery/today-summary/');
-        if (res.ok) {
-          const d = await res.json();
-          if (d && d.status === 'success') {
-            setDailyDeliverySummary(d);
-          }
-        }
-      } catch (e) { console.error('Failed to load daily delivery summary:', e); }
-
-    } catch (err) {
-      showToast('Error syncing city data', 'error');
+      await loadPortalSlicesInParallel({
+        cacheKey: activeCacheKey,
+        onFirstDataReady: () => setIsInitialLoading(false),
+        onAllFailed: () => showToast('Error syncing city data', 'error'),
+        slices: [
+          { key: 'customers', endpoint: '/users/list/', priority: true, onSuccess: setCustomers },
+          { key: 'orders', endpoint: '/orders/my-orders/', priority: true, onSuccess: setOrders },
+          { key: 'items', endpoint: '/kitchen/all-items/', priority: true, onSuccess: setItems },
+          { key: 'vendors', endpoint: '/vendors/', priority: true, onSuccess: setVendors },
+          { key: 'subscriptions', endpoint: '/orders/subscriptions/all/', onSuccess: setSubscriptions },
+          { key: 'addressRequests', endpoint: '/vendors/address-change-requests/all/', onSuccess: setAddressRequests },
+          { key: 'vendorDocuments', endpoint: '/vendors/documents/all/', onSuccess: setVendorDocuments },
+          { key: 'accountDeletionRequests', endpoint: `/admin/deletion-requests/${cityParam}`, onSuccess: setAccountDeletionRequests },
+          {
+            key: 'dailyDeliverySummary',
+            endpoint: '/orders/daily-delivery/today-summary/',
+            extract: (d) => (d && d.status === 'success' ? d : null),
+            onSuccess: (summary) => {
+              if (summary) setDailyDeliverySummary(summary);
+            },
+          },
+        ],
+      });
     } finally {
       setIsRefreshing(false);
       setIsInitialLoading(false);
     }
-  }, [showToast]);
+  }, [currentCityAdmin?.city_name, showToast]);
 
   useEffect(() => {
     if (currentCityAdmin) {
@@ -494,6 +449,7 @@ export default function CityAdminApp() {
   };
 
   const handleLogout = () => {
+    clearPortalCache(cacheKey);
     cityAdminService.setCurrentCityAdminSession(null);
     setCurrentCityAdmin(null);
     setShowLogoutConfirm(false);

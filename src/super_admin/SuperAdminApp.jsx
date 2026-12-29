@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { cityAdminService } from '../services/cityAdminService';
 import { computePlatformStats } from '../utils/analyticsUtils';
+import { readPortalCache, loadPortalSlicesInParallel } from '../services/portalCache';
 
 // Layout & UI
 import SuperAdminSidebar from './components/SuperAdminSidebar';
@@ -54,20 +55,23 @@ export default function SuperAdminApp({
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  // Hydrate immediately from local cache on browser refresh, then sync live in parallel
+  const initialCache = useMemo(() => readPortalCache('super_admin'), []);
+
   // App Data State (Global Platform Data)
-  const [orders, setOrders] = useState([]);
-  const [vendors, setVendors] = useState([]);
-  const [items, setItems] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [subscriptions, setSubscriptions] = useState([]);
-  const [citiesList, setCitiesList] = useState([]);
-  const [addressRequests, setAddressRequests] = useState([]);
-  const [vendorDocuments, setVendorDocuments] = useState([]);
-  const [accountDeletionRequests, setAccountDeletionRequests] = useState([]);
+  const [orders, setOrders] = useState(() => initialCache?.orders || []);
+  const [vendors, setVendors] = useState(() => initialCache?.vendors || []);
+  const [items, setItems] = useState(() => initialCache?.items || []);
+  const [customers, setCustomers] = useState(() => initialCache?.customers || []);
+  const [subscriptions, setSubscriptions] = useState(() => initialCache?.subscriptions || []);
+  const [citiesList, setCitiesList] = useState(() => initialCache?.citiesList || []);
+  const [addressRequests, setAddressRequests] = useState(() => initialCache?.addressRequests || []);
+  const [vendorDocuments, setVendorDocuments] = useState(() => initialCache?.vendorDocuments || []);
+  const [accountDeletionRequests, setAccountDeletionRequests] = useState(() => initialCache?.accountDeletionRequests || []);
 
   // City Admin Table Data State (Directly populated from PostgreSQL Database)
-  const [cityAdminsTable, setCityAdminsTable] = useState([]);
-  const [dailyDeliverySummary, setDailyDeliverySummary] = useState(null);
+  const [cityAdminsTable, setCityAdminsTable] = useState(() => initialCache?.cityAdminsTable || []);
+  const [dailyDeliverySummary, setDailyDeliverySummary] = useState(() => initialCache?.dailyDeliverySummary || null);
 
   // Analysis Modal State
   const [analyzingRequest, setAnalyzingRequest] = useState(null);
@@ -75,7 +79,7 @@ export default function SuperAdminApp({
 
   // Loading States
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(() => !initialCache);
 
   // Modal States
   const [selectedVendor, setSelectedVendor] = useState(null);
@@ -102,113 +106,48 @@ export default function SuperAdminApp({
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Fetch Data Handler
+  // Fetch Data Handler (runs all endpoints concurrently with instant cache hydration)
   const fetchAllData = useCallback(async (showPullIndicator = false) => {
-    if (showPullIndicator) setIsRefreshing(true);
-    else setIsInitialLoading(true);
+    const hasCachedData = Boolean(readPortalCache('super_admin'));
+    if (showPullIndicator || hasCachedData) {
+      setIsRefreshing(true);
+    } else {
+      setIsInitialLoading(true);
+    }
 
     try {
-      // 1. Fetch Users
-      try {
-        const res = await apiFetch('/users/list/');
-        if (res.ok) {
-          const d = await res.json();
-          setCustomers(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load users:', e); }
-
-      // 2. Fetch Orders
-      try {
-        const res = await apiFetch('/orders/my-orders/');
-        if (res.ok) {
-          const d = await res.json();
-          setOrders(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load orders:', e); }
-
-      // 3. Fetch Items
-      try {
-        const res = await apiFetch('/kitchen/all-items/');
-        if (res.ok) {
-          const d = await res.json();
-          setItems(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load items:', e); }
-
-      // 4. Fetch Vendors
-      try {
-        const res = await apiFetch('/vendors/');
-        if (res.ok) {
-          const d = await res.json();
-          setVendors(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load vendors:', e); }
-
-      // 5. Fetch Cities
-      try {
-        const res = await apiFetch('/vendors/cities/');
-        if (res.ok) {
-          const d = await res.json();
-          setCitiesList(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load cities:', e); }
-
-      // 6. Fetch Subscriptions
-      try {
-        const res = await apiFetch('/orders/subscriptions/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setSubscriptions(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load subscriptions:', e); }
-
-      // 7. Fetch Address Requests
-      try {
-        const res = await apiFetch('/vendors/address-change-requests/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setAddressRequests(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load address requests:', e); }
-
-      // 8. Fetch Documents
-      try {
-        const res = await apiFetch('/vendors/documents/all/');
-        if (res.ok) {
-          const d = await res.json();
-          setVendorDocuments(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load documents:', e); }
-      // 9. Fetch Account Deletion Requests
-      try {
-        const res = await apiFetch('/admin/deletion-requests/');
-        if (res.ok) {
-          const d = await res.json();
-          setAccountDeletionRequests(d.data || []);
-        }
-      } catch (e) { console.error('Failed to load deletion requests:', e); }
-
-      // Refresh City Admin Table from Backend PostgreSQL Database
-      try {
-        const freshAdmins = await cityAdminService.fetchCityAdminsTable();
-        setCityAdminsTable(freshAdmins);
-      } catch (_e) {
-        setCityAdminsTable(cityAdminService.getCityAdminsTable());
-      }
-
-      // 10. Fetch Today's Daily Delivery / Rider Duty Summary
-      try {
-        const res = await apiFetch('/orders/daily-delivery/today-summary/');
-        if (res.ok) {
-          const d = await res.json();
-          if (d && d.status === 'success') {
-            setDailyDeliverySummary(d);
-          }
-        }
-      } catch (e) { console.error('Failed to load daily delivery summary:', e); }
-
-    } catch (err) {
-      showToast('Error syncing with backend', 'error');
+      await loadPortalSlicesInParallel({
+        cacheKey: 'super_admin',
+        onFirstDataReady: () => setIsInitialLoading(false),
+        onAllFailed: () => showToast('Error syncing with backend', 'error'),
+        slices: [
+          { key: 'customers', endpoint: '/users/list/', priority: true, onSuccess: setCustomers },
+          { key: 'orders', endpoint: '/orders/my-orders/', priority: true, onSuccess: setOrders },
+          { key: 'items', endpoint: '/kitchen/all-items/', priority: true, onSuccess: setItems },
+          { key: 'vendors', endpoint: '/vendors/', priority: true, onSuccess: setVendors },
+          { key: 'citiesList', endpoint: '/vendors/cities/', onSuccess: setCitiesList },
+          { key: 'subscriptions', endpoint: '/orders/subscriptions/all/', onSuccess: setSubscriptions },
+          { key: 'addressRequests', endpoint: '/vendors/address-change-requests/all/', onSuccess: setAddressRequests },
+          { key: 'vendorDocuments', endpoint: '/vendors/documents/all/', onSuccess: setVendorDocuments },
+          { key: 'accountDeletionRequests', endpoint: '/admin/deletion-requests/', onSuccess: setAccountDeletionRequests },
+          {
+            key: 'cityAdminsTable',
+            loader: async () => {
+              const freshAdmins = await cityAdminService.fetchCityAdminsTable();
+              return freshAdmins || cityAdminService.getCityAdminsTable();
+            },
+            onSuccess: setCityAdminsTable,
+          },
+          {
+            key: 'dailyDeliverySummary',
+            endpoint: '/orders/daily-delivery/today-summary/',
+            extract: (d) => (d && d.status === 'success' ? d : null),
+            onSuccess: (summary) => {
+              if (summary) setDailyDeliverySummary(summary);
+            },
+          },
+        ],
+      });
     } finally {
       setIsRefreshing(false);
       setIsInitialLoading(false);

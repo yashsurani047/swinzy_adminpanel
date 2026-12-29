@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import SuperAdminApp from './super_admin/SuperAdminApp';
 import SuperAdminLogin from './super_admin/SuperAdminLogin';
 import CityAdminApp from './city_admin/CityAdminApp';
+import { clearPortalCache } from './services/portalCache';
 
 export default function App() {
   // Determine active portal purely based on the URL path:
@@ -59,6 +60,7 @@ export default function App() {
   };
 
   const handleSuperAdminLogout = () => {
+    clearPortalCache('super_admin');
     localStorage.removeItem('admin_isLoggedIn');
     localStorage.removeItem('admin_user');
     localStorage.removeItem('admin_token');
