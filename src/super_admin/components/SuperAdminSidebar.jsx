@@ -35,6 +35,7 @@ export default function SuperAdminSidebar({
   pendingItemDeletionCount = 0,
   pendingAccountDeletionCount = 0,
   helpSupportBadgeCount = 0,
+  onOpenHelpDesk = null,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -42,6 +43,15 @@ export default function SuperAdminSidebar({
   setIsCollapsed
 }) {
   const handleNavClick = (tab) => {
+    if (tab === 'help_support') {
+      if (onClose) onClose();
+      if (onOpenHelpDesk) {
+        onOpenHelpDesk();
+      } else {
+        window.location.assign('/help-desk');
+      }
+      return;
+    }
     setActiveTab(tab);
     setSearchQuery('');
     if (onClose) onClose();

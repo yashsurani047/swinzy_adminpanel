@@ -36,6 +36,7 @@ export default function DashboardView({
   pendingDocCount = 0,
   onRefresh,
   setActiveTab,
+  onOpenHelpDesk = null,
   handleAddressRequestAction
 }) {
   const topCustomers = useMemo(() => {
@@ -355,7 +356,7 @@ export default function DashboardView({
       {/* Order Funnel Drop-off Summary Card */}
       <FunnelSummaryCard
         onViewAnalytics={() => setActiveTab('user_analytics')}
-        onOpenHelpDesk={() => setActiveTab('help_support')}
+        onOpenHelpDesk={() => (onOpenHelpDesk ? onOpenHelpDesk() : window.location.assign('/help-desk'))}
       />
 
       {/* Address Requests Widget */}

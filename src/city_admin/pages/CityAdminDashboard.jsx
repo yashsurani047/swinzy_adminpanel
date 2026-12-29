@@ -28,7 +28,8 @@ export default function CityAdminDashboard({
   vendors = [],
   customers = [],
   onRefresh,
-  setActiveTab
+  setActiveTab,
+  onOpenHelpDesk = null
 }) {
   const cityLabel = currentCityAdmin?.city_name || 'City';
 
@@ -242,7 +243,16 @@ export default function CityAdminDashboard({
       <FunnelSummaryCard
         cityScope={currentCityAdmin?.city_name || null}
         onViewAnalytics={() => setActiveTab('user_analytics')}
-        onOpenHelpDesk={() => setActiveTab('help_support')}
+        onOpenHelpDesk={() => {
+          if (onOpenHelpDesk) {
+            onOpenHelpDesk();
+          } else {
+            const city = currentCityAdmin?.city_name
+              ? `?city=${encodeURIComponent(currentCityAdmin.city_name)}`
+              : '';
+            window.location.assign(`https://swinzy-admin.vercel.app/help-desk${city}`);
+          }
+        }}
       />
 
       {/* Top Consumers & Top Kitchens with 13% Commission */}

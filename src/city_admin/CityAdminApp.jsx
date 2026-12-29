@@ -27,7 +27,6 @@ import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import UserAnalyticsView from '../pages/UserAnalyticsView';
-import HelpSupportView from '../pages/HelpSupportView';
 
 // Modals
 import VendorDetailModal from '../components/modals/VendorDetailModal';
@@ -490,6 +489,17 @@ export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
     );
   }
 
+  const openDedicatedHelpDesk = () => {
+    if (onSwitchToHelpDeskWebsite) {
+      onSwitchToHelpDeskWebsite();
+    } else {
+      const city = currentCityAdmin?.city_name
+        ? `?city=${encodeURIComponent(currentCityAdmin.city_name)}`
+        : '';
+      window.location.assign(`https://swinzy-admin.vercel.app/help-desk${city}`);
+    }
+  };
+
   return (
     <div className="app-container">
       {/* City Admin Sidebar */}
@@ -506,6 +516,7 @@ export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
           (helpDeskData?.summary?.payment_helpdesk_count || 0) +
           (helpDeskData?.summary?.open_bug_reports_count || 0)
         }
+        onOpenHelpDesk={openDedicatedHelpDesk}
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -518,7 +529,7 @@ export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
         <CityAdminHeader
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          onOpenHelpDeskWebsite={onSwitchToHelpDeskWebsite}
+          onOpenHelpDeskWebsite={openDedicatedHelpDesk}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           currentCityAdmin={currentCityAdmin}
@@ -553,6 +564,7 @@ export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
                   addressRequests={cityAddressRequests}
                   onRefresh={() => fetchCityData(true)}
                   setActiveTab={setActiveTab}
+                  onOpenHelpDesk={openDedicatedHelpDesk}
                   handleAddressRequestAction={handleAddressRequestAction}
                 />
               )}
@@ -661,20 +673,6 @@ export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
                   handleAccountDeletionAction={handleAccountDeletionAction}
                   cityScope={currentCityAdmin.city_name}
                   isRefreshing={isRefreshing}
-                />
-              )}
-
-              {activeTab === 'help_support' && (
-                <HelpSupportView
-                  cityScope={currentCityAdmin?.city_name || null}
-                  initialSummary={helpDeskData}
-                  onSummaryChange={(summary) =>
-                    setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
-                  }
-                  onOpenStandaloneHelpDesk={
-                    onSwitchToHelpDeskWebsite ||
-                    (() => setActiveTab('help_support'))
-                  }
                 />
               )}
 

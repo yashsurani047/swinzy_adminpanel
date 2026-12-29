@@ -30,6 +30,7 @@ export default function CityAdminSidebar({
   pendingItemDeletionCount = 0,
   pendingAccountDeletionCount = 0,
   helpSupportBadgeCount = 0,
+  onOpenHelpDesk = null,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -37,6 +38,18 @@ export default function CityAdminSidebar({
   setIsCollapsed
 }) {
   const handleNavClick = (tab) => {
+    if (tab === 'help_support') {
+      if (onClose) onClose();
+      if (onOpenHelpDesk) {
+        onOpenHelpDesk();
+      } else {
+        const city = currentCityAdmin?.city_name
+          ? `?city=${encodeURIComponent(currentCityAdmin.city_name)}`
+          : '';
+        window.location.assign(`https://swinzy-admin.vercel.app/help-desk${city}`);
+      }
+      return;
+    }
     setActiveTab(tab);
     setSearchQuery('');
     if (onClose) onClose();

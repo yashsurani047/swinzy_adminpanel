@@ -30,7 +30,6 @@ import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import AreaSurveysView from '../pages/AreaSurveysView';
 import UserAnalyticsView from '../pages/UserAnalyticsView';
-import HelpSupportView from '../pages/HelpSupportView';
 
 // Super Admin Specific Pages
 import CityAdminRequestsView from './pages/CityAdminRequestsView';
@@ -511,6 +510,14 @@ export default function SuperAdminApp({
     items.filter(i => i.deletion_requested === true).length +
     accountDeletionRequests.filter(r => r.status === 'pending').length;
 
+  const openDedicatedHelpDesk = useCallback(() => {
+    if (onSwitchToHelpDeskWebsite) {
+      onSwitchToHelpDeskWebsite();
+    } else {
+      window.location.assign('/help-desk');
+    }
+  }, [onSwitchToHelpDeskWebsite]);
+
   return (
     <div className="app-container">
       {/* Super Admin Sidebar */}
@@ -527,6 +534,7 @@ export default function SuperAdminApp({
           (helpDeskData?.summary?.payment_helpdesk_count || 0) +
           (helpDeskData?.summary?.open_bug_reports_count || 0)
         }
+        onOpenHelpDesk={openDedicatedHelpDesk}
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -544,7 +552,7 @@ export default function SuperAdminApp({
           adminUser={adminUser}
           totalPendingCount={totalPendingCount}
           onOpenCityAdminWebsite={onSwitchToCityAdminWebsite ? () => onSwitchToCityAdminWebsite(null) : null}
-          onOpenHelpDeskWebsite={onSwitchToHelpDeskWebsite}
+          onOpenHelpDeskWebsite={openDedicatedHelpDesk}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
           isCollapsed={isSidebarCollapsed}
           setIsCollapsed={setIsSidebarCollapsed}
@@ -579,6 +587,7 @@ export default function SuperAdminApp({
                   pendingDocCount={vendorDocuments.filter(d => !d.is_verified).length}
                   onRefresh={() => fetchAllData(true)}
                   setActiveTab={setActiveTab}
+                  onOpenHelpDesk={openDedicatedHelpDesk}
                   handleAddressRequestAction={handleAddressRequestAction}
                 />
               )}
@@ -749,16 +758,6 @@ export default function SuperAdminApp({
                   onRefresh={() => fetchAllData(true)}
                   handleAccountDeletionAction={handleAccountDeletionAction}
                   isRefreshing={isRefreshing}
-                />
-              )}
-
-              {activeTab === 'help_support' && (
-                <HelpSupportView
-                  initialSummary={helpDeskData}
-                  onSummaryChange={(summary) =>
-                    setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
-                  }
-                  onOpenStandaloneHelpDesk={onSwitchToHelpDeskWebsite}
                 />
               )}
 
