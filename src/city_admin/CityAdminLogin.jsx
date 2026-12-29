@@ -73,7 +73,7 @@ export default function CityAdminLogin({
           title="City Admin Login"
           subtitle="Enter your Super Admin-authorized email address to receive a verification OTP"
           emailLabel="City Admin Email"
-          emailPlaceholder="e.g. cityadmin@swinzy.in"
+          emailPlaceholder="Enter your email address"
           sendButtonText="Send Verification OTP"
           verifyButtonText="Verify & Sign In to City Portal"
           accentColor="#ea580c"

@@ -250,7 +250,7 @@ export default function AssignCityAdminModal({
                 <Mail className="input-icon" size={15} />
                 <input
                   type="email"
-                  placeholder="e.g. rajkot.admin@gmail.com"
+                  placeholder="Enter City Admin email address"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required

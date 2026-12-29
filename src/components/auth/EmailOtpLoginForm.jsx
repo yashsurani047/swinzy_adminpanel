@@ -10,7 +10,7 @@ export default function EmailOtpLoginForm({
   title,
   subtitle,
   emailLabel = 'Email Address',
-  emailPlaceholder = 'you@example.com',
+  emailPlaceholder = 'Enter your email address',
   sendButtonText = 'Send Verification OTP',
   verifyButtonText = 'Verify & Sign In',
   accentColor,

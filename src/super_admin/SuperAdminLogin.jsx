@@ -65,7 +65,7 @@ export default function SuperAdminLogin({ onLoginSuccess }) {
           title="Super Admin Login"
           subtitle="Verify your authorized Super Admin email with a one-time verification code"
           emailLabel="Super Admin Email"
-          emailPlaceholder="yashsurani047@gmail.com"
+          emailPlaceholder="Enter your email address"
           sendButtonText="Send Verification OTP"
           verifyButtonText="Verify & Sign In to Super Admin"
           onSendOtp={handleSendOtp}
