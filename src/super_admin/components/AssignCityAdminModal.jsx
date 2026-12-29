@@ -1,15 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Building2,
   User,
   Mail,
   Phone,
+  Briefcase,
+  MapPin,
   ShieldCheck,
   CheckSquare,
   Square
 } from 'lucide-react';
 import { CITY_ADMIN_PERMISSIONS } from '../../services/cityAdminService';
+
+const DEFAULT_CITY_OPTIONS = [
+  'Rajkot',
+  'Surat',
+  'Ahmedabad',
+  'Vadodara',
+  'Bhavnagar',
+  'Jamnagar',
+  'Gandhinagar'
+];
+
+const sectionCardStyle = {
+  background: '#f8fafc',
+  border: '1px solid #e2e8f0',
+  borderRadius: '12px',
+  padding: '16px',
+  marginBottom: '16px'
+};
+
+const sectionHeadingStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '7px',
+  fontSize: '0.78rem',
+  fontWeight: '800',
+  letterSpacing: '0.04em',
+  textTransform: 'uppercase',
+  color: 'var(--primary-color)',
+  marginBottom: '12px'
+};
+
+const fieldLabelStyle = {
+  display: 'block',
+  fontSize: '0.8rem',
+  fontWeight: '700',
+  color: '#1e293b',
+  marginBottom: '6px'
+};
+
+const uniformInputStyle = {
+  width: '100%',
+  height: '42px',
+  padding: '0 14px 0 38px',
+  borderRadius: '10px',
+  border: '1px solid #cbd5e1',
+  background: '#ffffff',
+  fontSize: '0.9rem',
+  color: '#0f172a',
+  boxSizing: 'border-box',
+  outline: 'none'
+};
 
 export default function AssignCityAdminModal({
   isOpen,
@@ -30,12 +83,16 @@ export default function AssignCityAdminModal({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Default popular cities list if availableCities is empty
-  const defaultCityOptions = ['Rajkot', 'Surat', 'Ahmedabad', 'Vadodara', 'Bhavnagar', 'Jamnagar', 'Gandhinagar'];
-  const allCitiesList = Array.from(new Set([
-    ...availableCities.map(c => typeof c === 'string' ? c : c.name).filter(Boolean),
-    ...defaultCityOptions
-  ]));
+  const allCitiesList = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...availableCities.map(c => (typeof c === 'string' ? c : c.name)).filter(Boolean),
+          ...DEFAULT_CITY_OPTIONS
+        ])
+      ),
+    [availableCities]
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -59,7 +116,7 @@ export default function AssignCityAdminModal({
       setError('');
       setIsSaving(false);
     }
-  }, [isOpen, editingAdmin]);
+  }, [isOpen, editingAdmin, allCitiesList]);
 
   const togglePermission = (permId) => {
     setSelectedPermissions(prev =>
@@ -108,276 +165,297 @@ export default function AssignCityAdminModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop animate-fade" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', zIndex: 1100 }}>
+    <div className="modal-backdrop animate-fade" onClick={onClose}>
       <div
         className="modal-container"
         style={{
-          background: 'var(--bg-card)',
-          borderRadius: '16px',
+          background: '#ffffff',
+          borderRadius: '18px',
           width: '100%',
-          maxWidth: '680px',
+          maxWidth: '660px',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: 'var(--shadow-lg)',
+          boxShadow: '0 24px 48px rgba(15, 23, 42, 0.22)',
           overflow: 'hidden',
-          border: '1px solid var(--border-color)'
+          border: '1px solid #e2e8f0'
         }}
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div style={{
-          padding: '20px 24px',
-          borderBottom: '1px solid var(--border-color)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'var(--bg-card-alt, #faf5ff)'
-        }}>
+        <div
+          style={{
+            padding: '18px 24px',
+            borderBottom: '1px solid #e2e8f0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            background: 'linear-gradient(135deg, #faf5ff 0%, #ffffff 100%)'
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #6200ee, #3700b3)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <Building2 size={22} />
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '11px',
+                background: 'linear-gradient(135deg, #6200ee, #4f46e5)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <Building2 size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-main)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: '#0f172a' }}>
                 {editingAdmin ? 'Edit City Admin Access' : 'Assign New City Admin'}
               </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                Super Admin exclusive: Authorize a City Admin email (OTP login) and city jurisdiction.
+              <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                Authorize an email address for OTP login and configure city jurisdiction permissions.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+            aria-label="Close modal"
+            style={{
+              background: '#f1f5f9',
+              border: '1px solid #e2e8f0',
+              borderRadius: '8px',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: '#475569',
+              flexShrink: 0
+            }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+        <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
           {error && (
-            <div style={{
-              background: '#fee2e2',
-              color: '#b91c1c',
-              border: '1px solid #fca5a5',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              marginBottom: '18px'
-            }}>
-              ⚠️ {error}
+            <div
+              style={{
+                background: '#fee2e2',
+                color: '#b91c1c',
+                border: '1px solid #fca5a5',
+                borderRadius: '10px',
+                padding: '10px 14px',
+                fontSize: '0.85rem',
+                marginBottom: '16px'
+              }}
+            >
+              {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} id="assign-city-admin-form">
-            {/* City Selection */}
-            <div style={{ marginBottom: '18px' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', marginBottom: '6px' }}>
-                Assigned City Jurisdiction <span style={{ color: '#dc2626' }}>*</span>
-              </label>
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <select
-                  value={cityName}
-                  onChange={e => setCityName(e.target.value)}
-                  style={{
-                    flex: 1,
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color)',
-                    background: 'var(--bg-card)',
-                    fontSize: '0.9rem',
-                    fontWeight: '600'
-                  }}
-                >
-                  {allCitiesList.map(c => (
-                    <option key={c} value={c}>📍 {c}</option>
-                  ))}
-                  <option value="Custom">+ Other / Custom City...</option>
-                </select>
+            {/* Section 1: City & Email Access */}
+            <div style={sectionCardStyle}>
+              <div style={sectionHeadingStyle}>
+                <Mail size={15} />
+                <span>1. City Jurisdiction & OTP Login Email</span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={fieldLabelStyle}>
+                    Assigned City <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <MapPin className="input-icon" size={16} />
+                    <select
+                      value={cityName}
+                      onChange={e => setCityName(e.target.value)}
+                      style={{ ...uniformInputStyle, cursor: 'pointer' }}
+                    >
+                      {allCitiesList.map(c => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                      <option value="Custom">+ Other / Custom City...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={fieldLabelStyle}>
+                    City Admin Email Address <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <Mail className="input-icon" size={16} />
+                    <input
+                      type="email"
+                      placeholder="Enter City Admin email address"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      required
+                      style={uniformInputStyle}
+                    />
+                  </div>
+                </div>
               </div>
 
               {cityName === 'Custom' && (
-                <div style={{ marginTop: '10px' }}>
-                  <input
-                    type="text"
-                    placeholder="Enter city name (e.g. Navsari, Anand)..."
-                    value={customCity}
-                    onChange={e => setCustomCity(e.target.value)}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-color)',
-                      background: 'var(--bg-card)'
-                    }}
-                  />
+                <div style={{ marginTop: '12px' }}>
+                  <label style={fieldLabelStyle}>
+                    Custom City Name <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <Building2 className="input-icon" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Enter city name (e.g. Navsari, Anand)"
+                      value={customCity}
+                      onChange={e => setCustomCity(e.target.value)}
+                      required
+                      style={uniformInputStyle}
+                    />
+                  </div>
                 </div>
               )}
-            </div>
 
-            {/* Authorized Login Email Group */}
-            <div style={{
-              background: 'var(--bg-card-alt, #f8fafc)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '12px',
-              padding: '16px',
-              marginBottom: '20px'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-color)', marginBottom: '6px' }}>
-                <Mail size={16} />
-                <span>AUTHORIZED CITY PORTAL EMAIL (OTP LOGIN)</span>
-              </div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 12px' }}>
-                The City Admin will enter this email on the City Portal and receive a 6-digit verification OTP to sign in.
+              <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '10px 0 0' }}>
+                The City Admin will enter this email on the City Portal and verify via a 6-digit OTP to sign in.
               </p>
-
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                City Admin Email Address <span style={{ color: '#dc2626' }}>*</span>
-              </label>
-              <div className="input-wrapper" style={{ margin: 0 }}>
-                <Mail className="input-icon" size={15} />
-                <input
-                  type="email"
-                  placeholder="Enter City Admin email address"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                />
-              </div>
             </div>
 
-            {/* Admin Personnel Profile Details */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '18px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                  Admin Contact Person Name
-                </label>
-                <div className="input-wrapper" style={{ margin: 0 }}>
-                  <User className="input-icon" size={15} />
-                  <input
-                    type="text"
-                    placeholder="e.g. Rajesh Patel"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                  />
+            {/* Section 2: Contact Details */}
+            <div style={sectionCardStyle}>
+              <div style={sectionHeadingStyle}>
+                <User size={15} />
+                <span>2. Admin Profile & Contact Details</span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
+                <div>
+                  <label style={fieldLabelStyle}>Contact Person Name</label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <User className="input-icon" size={16} />
+                    <input
+                      type="text"
+                      placeholder="Enter full name"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      style={uniformInputStyle}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                  Role Title
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. City Operations Lead"
-                  value={roleTitle}
-                  onChange={e => setRoleTitle(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-color)',
-                    background: 'var(--bg-card)'
-                  }}
-                />
-              </div>
+                <div>
+                  <label style={fieldLabelStyle}>Role Title</label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <Briefcase className="input-icon" size={16} />
+                    <input
+                      type="text"
+                      placeholder="City Operations Director"
+                      value={roleTitle}
+                      onChange={e => setRoleTitle(e.target.value)}
+                      style={uniformInputStyle}
+                    />
+                  </div>
+                </div>
 
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', marginBottom: '4px' }}>
-                  Phone Number
-                </label>
-                <div className="input-wrapper" style={{ margin: 0 }}>
-                  <Phone className="input-icon" size={15} />
-                  <input
-                    type="tel"
-                    placeholder="e.g. +91 98250 12345"
-                    value={phone}
-                    onChange={e => setPhone(e.target.value)}
-                  />
+                <div>
+                  <label style={fieldLabelStyle}>Phone Number</label>
+                  <div className="input-wrapper" style={{ margin: 0 }}>
+                    <Phone className="input-icon" size={16} />
+                    <input
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      value={phone}
+                      onChange={e => setPhone(e.target.value)}
+                      style={uniformInputStyle}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Authorities Checklist */}
-            <div style={{ marginTop: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: '800', color: 'var(--text-main)' }}>
-                  DELEGATED JURISDICTION AUTHORITIES ({selectedPermissions.length}/{CITY_ADMIN_PERMISSIONS.length})
-                </span>
-                <div style={{ display: 'flex', gap: '10px' }}>
+            {/* Section 3: Authorities Checklist */}
+            <div style={{ ...sectionCardStyle, marginBottom: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ ...sectionHeadingStyle, marginBottom: 0 }}>
+                  <ShieldCheck size={15} />
+                  <span>
+                    3. Jurisdiction Authorities ({selectedPermissions.length}/{CITY_ADMIN_PERMISSIONS.length})
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <button
                     type="button"
                     onClick={handleSelectAll}
-                    style={{ background: 'none', border: 'none', color: 'var(--primary-color)', fontSize: '0.74rem', fontWeight: '700', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--primary-color)', fontSize: '0.78rem', fontWeight: '700', cursor: 'pointer', padding: 0 }}
                   >
                     Select All
                   </button>
-                  <span style={{ color: 'var(--border-color)' }}>|</span>
+                  <span style={{ color: '#cbd5e1' }}>|</span>
                   <button
                     type="button"
                     onClick={handleDeselectAll}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.74rem', fontWeight: '700', cursor: 'pointer' }}
+                    style={{ background: 'none', border: 'none', color: '#64748b', fontSize: '0.78rem', fontWeight: '700', cursor: 'pointer', padding: 0 }}
                   >
                     Deselect All
                   </button>
                 </div>
               </div>
 
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: '8px',
-                maxHeight: '190px',
-                overflowY: 'auto',
-                border: '1px solid var(--border-color)',
-                borderRadius: '10px',
-                padding: '10px',
-                background: 'var(--bg-card-alt, #fafafa)'
-              }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '8px'
+                }}
+              >
                 {CITY_ADMIN_PERMISSIONS.map(perm => {
                   const isChecked = selectedPermissions.includes(perm.id);
                   return (
-                    <div
+                    <button
                       key={perm.id}
+                      type="button"
                       onClick={() => togglePermission(perm.id)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        padding: '6px 8px',
-                        borderRadius: '6px',
-                        background: isChecked ? '#f3e8ff' : '#ffffff',
-                        border: `1px solid ${isChecked ? '#c084fc' : 'var(--border-color)'}`,
+                        gap: '10px',
+                        padding: '9px 11px',
+                        borderRadius: '8px',
+                        background: isChecked ? '#f5f3ff' : '#ffffff',
+                        border: `1px solid ${isChecked ? '#c4b5fd' : '#e2e8f0'}`,
                         cursor: 'pointer',
-                        userSelect: 'none'
+                        textAlign: 'left',
+                        width: '100%'
                       }}
                     >
                       {isChecked ? (
-                        <CheckSquare size={16} color="var(--primary-color)" />
+                        <CheckSquare size={16} color="var(--primary-color)" style={{ flexShrink: 0 }} />
                       ) : (
-                        <Square size={16} color="var(--text-muted)" />
+                        <Square size={16} color="#94a3b8" style={{ flexShrink: 0 }} />
                       )}
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '0.78rem', fontWeight: '700', color: isChecked ? 'var(--primary-color)' : 'var(--text-main)' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <span
+                          style={{
+                            fontSize: '0.8rem',
+                            fontWeight: '700',
+                            color: isChecked ? 'var(--primary-color)' : '#1e293b'
+                          }}
+                        >
                           {perm.label}
                         </span>
-                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                          {perm.category}
-                        </span>
+                        <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{perm.category}</span>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -386,20 +464,23 @@ export default function AssignCityAdminModal({
         </div>
 
         {/* Modal Footer */}
-        <div style={{
-          padding: '16px 24px',
-          borderTop: '1px solid var(--border-color)',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '12px',
-          background: 'var(--bg-card-alt, #fafafa)'
-        }}>
+        <div
+          style={{
+            padding: '14px 24px',
+            borderTop: '1px solid #e2e8f0',
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '10px',
+            background: '#f8fafc'
+          }}
+        >
           <button
             type="button"
             className="btn-secondary"
             onClick={onClose}
             disabled={isSaving}
-            style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+            style={{ padding: '9px 16px', fontSize: '0.86rem' }}
           >
             Cancel
           </button>
@@ -409,16 +490,17 @@ export default function AssignCityAdminModal({
             className="btn-primary"
             disabled={isSaving}
             style={{
-              padding: '8px 20px',
-              fontSize: '0.85rem',
+              padding: '9px 18px',
+              fontSize: '0.86rem',
               fontWeight: '700',
-              display: 'flex',
+              width: 'auto',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '7px'
             }}
           >
             <ShieldCheck size={16} />
-            <span>{isSaving ? 'Saving...' : (editingAdmin ? 'Save Changes' : 'Assign City Admin')}</span>
+            <span>{isSaving ? 'Saving...' : editingAdmin ? 'Save Changes' : 'Assign City Admin'}</span>
           </button>
         </div>
       </div>

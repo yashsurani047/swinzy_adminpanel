@@ -89,6 +89,7 @@ export default function CityAdminsTableView({
             padding: '10px 18px',
             fontSize: '0.88rem',
             fontWeight: '700',
+            width: 'auto',
             boxShadow: '0 4px 12px rgba(98, 0, 238, 0.25)'
           }}
         >
@@ -105,7 +106,7 @@ export default function CityAdminsTableView({
             <Search className="input-icon" size={16} />
             <input
               type="text"
-              placeholder="Search by username, admin name, city, email..."
+              placeholder="Search by name, city, email, or phone..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />

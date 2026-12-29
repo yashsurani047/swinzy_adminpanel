@@ -41,7 +41,8 @@ export default function SuperAdminHeader({
           border: '1px solid rgba(99, 102, 241, 0.22)',
           borderRadius: '10px',
           padding: '5px 12px',
-          whiteSpace: 'nowrap'
+          whiteSpace: 'nowrap',
+          flexShrink: 0
         }}>
           <ShieldCheck size={15} color="var(--primary-color)" />
           <span style={{ fontSize: '0.76rem', fontWeight: '800', color: 'var(--primary-color)', letterSpacing: '0.2px' }}>
@@ -49,8 +50,8 @@ export default function SuperAdminHeader({
           </span>
         </div>
 
-        <div className="search-bar" style={{ minWidth: '180px', flex: 1, maxWidth: '420px' }}>
-          <Search size={17} color="var(--text-muted)" />
+        <div className="search-bar">
+          <Search size={17} color="var(--text-muted)" style={{ flexShrink: 0 }} />
           <input
             type="text"
             placeholder={`Search ${activeTab ? activeTab.replace(/_/g, ' ') : 'super admin'}...`}
@@ -60,7 +61,7 @@ export default function SuperAdminHeader({
         </div>
       </div>
 
-      <div className="header-actions" style={{ gap: '12px' }}>
+      <div className="header-actions" style={{ gap: '12px', flexShrink: 0 }}>
         {setActiveTab && activeTab !== 'user_analytics' && (
           <button
             type="button"
