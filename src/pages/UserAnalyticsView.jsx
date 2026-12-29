@@ -9,7 +9,7 @@ import {
   MousePointerClick, Store, Bike, Wallet, ShoppingBag, Calendar,
   Download, Search, Award, CheckCircle2, Percent
 } from 'lucide-react';
-import { FUNNEL_STAGES, getMockFunnelData, fetchFunnelData } from '../services/analyticsService';
+import { FUNNEL_STAGES, getEmptyFunnelData, fetchFunnelData } from '../services/analyticsService';
 import { computeCommissionBreakdown, PORTAL_COMMISSION_RATE } from '../utils/analyticsUtils';
 
 // ─── helpers ──────────────────────────────────────────────
@@ -113,18 +113,18 @@ export default function UserAnalyticsView({
 
   const load = async (range = dateRange) => {
     setLoading(true);
-    const live = await fetchFunnelData(range);
+    const live = await fetchFunnelData(range, cityScope);
     if (live) {
       setData(live);
       setUseMock(false);
     } else {
-      setData(getMockFunnelData());
+      setData(getEmptyFunnelData());
       setUseMock(true);
     }
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, [dateRange]);
+  useEffect(() => { load(); }, [dateRange, cityScope]);
 
   // ── Platform Analytics Aggregations ──
   const cityBreakdown = useMemo(() => {
@@ -982,7 +982,7 @@ export default function UserAnalyticsView({
                   marginBottom: 24, fontSize: '0.85rem', color: '#92400e', fontWeight: 600
                 }}>
                   <AlertTriangle size={16} color="#f59e0b" />
-                  Showing sample funnel data (no live events returned by <code style={{ background: 'rgba(245,158,11,0.2)', padding: '2px 6px', borderRadius: 4 }}>GET /api/events/funnel/</code>).
+                  Live funnel events unavailable right now from <code style={{ background: 'rgba(245,158,11,0.2)', padding: '2px 6px', borderRadius: 4 }}>GET /api/events/funnel/</code>. Click Refresh to retry.
                 </div>
               )}
 

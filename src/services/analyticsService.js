@@ -1,15 +1,17 @@
 import { apiFetch } from './api';
 
 /**
- * Tiffinzy Analytics Service
+ * Swinzy Analytics & Help Desk Service
  * -------------------------------------------------------
  * 1. TRACKING (called from customer mobile/web app)
  *    POST /api/events/track/
  *
- * 2. READING (called from admin panel)
+ * 2. READING & SUPPORT DESK (called from admin panel)
  *    GET  /api/events/funnel/
  *    GET  /api/events/cart-abandoned/
- *    GET  /api/events/user-journeys/
+ *    GET  /api/events/help-desk/
+ *    POST /api/events/help-desk/action/
+ *    GET  /api/events/list/
  */
 
 // ─── EVENT NAMES ─────────────────────────────────────────
@@ -61,13 +63,67 @@ export async function trackEvent(eventName, userId, metadata = {}) {
   }
 }
 
+function buildQueryString(params = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== null && v !== undefined && String(v).trim() !== '') {
+      qs.set(k, String(v).trim());
+    }
+  });
+  const encoded = qs.toString();
+  return encoded ? `?${encoded}` : '';
+}
+
 // ─── ADMIN READING API ────────────────────────────────────
-export async function fetchFunnelData(dateRange = '7d') {
+export async function fetchFunnelData(dateRange = '7d', cityScope = null) {
   try {
-    const res = await apiFetch(`/events/funnel/?range=${dateRange}`);
+    const query = buildQueryString({ range: dateRange, city: cityScope });
+    const res = await apiFetch(`/events/funnel/${query}`);
     if (res.ok) return await res.json();
   } catch (_err) {}
   return null;
+}
+
+export async function fetchHelpDeskData(dateRange = '7d', cityScope = null) {
+  try {
+    const query = buildQueryString({ range: dateRange, city: cityScope });
+    const res = await apiFetch(`/events/help-desk/${query}`);
+    if (res.ok) return await res.json();
+  } catch (_err) {}
+  return null;
+}
+
+export async function updateHelpDeskTicket(payload) {
+  try {
+    const res = await apiFetch('/events/help-desk/action/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return await res.json();
+    const err = await res.json().catch(() => ({}));
+    return { status: 'error', message: err.message || 'Failed to update ticket' };
+  } catch (_err) {
+    return { status: 'error', message: 'Network error while updating ticket' };
+  }
+}
+
+export function getEmptyFunnelData() {
+  return {
+    funnel: {
+      item_viewed: 0,
+      cart_add: 0,
+      checkout_started: 0,
+      address_selected: 0,
+      payment_method_chosen: 0,
+      order_placed: 0,
+    },
+    top_drop_off_users: [],
+    daily_events: [],
+    total_events: 0,
+    cart_abandoned_count: 0,
+    payment_fail_count: 0,
+    avg_session_duration_sec: 0,
+  };
 }
 
 export async function fetchCartAbandonedUsers() {

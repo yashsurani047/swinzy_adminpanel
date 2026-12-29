@@ -353,7 +353,10 @@ export default function DashboardView({
       </div>
 
       {/* Order Funnel Drop-off Summary Card */}
-      <FunnelSummaryCard onViewAnalytics={() => setActiveTab('user_analytics')} />
+      <FunnelSummaryCard
+        onViewAnalytics={() => setActiveTab('user_analytics')}
+        onOpenHelpDesk={() => setActiveTab('help_support')}
+      />
 
       {/* Address Requests Widget */}
       <div style={{

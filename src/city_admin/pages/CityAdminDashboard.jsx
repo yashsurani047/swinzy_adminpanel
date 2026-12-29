@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from '../../components/ui/StatusBadge';
 import RevenueAnalyticsChart from '../../components/dashboard/RevenueAnalyticsChart';
+import FunnelSummaryCard from '../../components/dashboard/FunnelSummaryCard';
 
 const formatCurrency = (val) => {
   const num = Number(val) || 0;
@@ -236,6 +237,12 @@ export default function CityAdminDashboard({
         stats={stats}
         title={`${cityLabel} Revenue & Order Analytics`}
         subtitle={`Real-time localized revenue & customer order frequency for ${cityLabel}`}
+      />
+
+      <FunnelSummaryCard
+        cityScope={currentCityAdmin?.city_name || null}
+        onViewAnalytics={() => setActiveTab('user_analytics')}
+        onOpenHelpDesk={() => setActiveTab('help_support')}
       />
 
       {/* Top Consumers & Top Kitchens with 13% Commission */}

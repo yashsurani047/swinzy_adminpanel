@@ -27,6 +27,7 @@ import ItemDeletionRequestsView from '../pages/ItemDeletionRequestsView';
 import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import UserAnalyticsView from '../pages/UserAnalyticsView';
+import HelpSupportView from '../pages/HelpSupportView';
 
 // Modals
 import VendorDetailModal from '../components/modals/VendorDetailModal';
@@ -64,6 +65,7 @@ export default function CityAdminApp() {
   const [vendorDocuments, setVendorDocuments] = useState(() => initialCache?.vendorDocuments || []);
   const [accountDeletionRequests, setAccountDeletionRequests] = useState(() => initialCache?.accountDeletionRequests || []);
   const [dailyDeliverySummary, setDailyDeliverySummary] = useState(() => initialCache?.dailyDeliverySummary || null);
+  const [helpDeskData, setHelpDeskData] = useState(() => initialCache?.helpDeskData || null);
 
   // Loading States
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -118,6 +120,16 @@ export default function CityAdminApp() {
             extract: (d) => (d && d.status === 'success' ? d : null),
             onSuccess: (summary) => {
               if (summary) setDailyDeliverySummary(summary);
+            },
+          },
+          {
+            key: 'helpDeskData',
+            endpoint: activeCityName
+              ? `/events/help-desk/?range=7d&city=${encodeURIComponent(activeCityName)}`
+              : '/events/help-desk/?range=7d',
+            extract: (d) => (d && d.status === 'success' ? d : null),
+            onSuccess: (hd) => {
+              if (hd) setHelpDeskData(hd);
             },
           },
         ],
@@ -490,6 +502,10 @@ export default function CityAdminApp() {
         pendingDocCount={cityVendorDocuments.filter(d => !d.is_verified).length}
         pendingItemDeletionCount={cityItems.filter(i => i.deletion_requested === true).length}
         pendingAccountDeletionCount={pendingAccountDeletionCount}
+        helpSupportBadgeCount={
+          (helpDeskData?.summary?.payment_helpdesk_count || 0) +
+          (helpDeskData?.summary?.open_bug_reports_count || 0)
+        }
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -643,6 +659,16 @@ export default function CityAdminApp() {
                   handleAccountDeletionAction={handleAccountDeletionAction}
                   cityScope={currentCityAdmin.city_name}
                   isRefreshing={isRefreshing}
+                />
+              )}
+
+              {activeTab === 'help_support' && (
+                <HelpSupportView
+                  cityScope={currentCityAdmin?.city_name || null}
+                  initialSummary={helpDeskData}
+                  onSummaryChange={(summary) =>
+                    setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
+                  }
                 />
               )}
 

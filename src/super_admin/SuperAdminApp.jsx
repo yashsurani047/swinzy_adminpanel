@@ -30,6 +30,7 @@ import AccountDeletionRequestsView from '../pages/AccountDeletionRequestsView';
 import SettingsView from '../pages/SettingsView';
 import AreaSurveysView from '../pages/AreaSurveysView';
 import UserAnalyticsView from '../pages/UserAnalyticsView';
+import HelpSupportView from '../pages/HelpSupportView';
 
 // Super Admin Specific Pages
 import CityAdminRequestsView from './pages/CityAdminRequestsView';
@@ -72,6 +73,7 @@ export default function SuperAdminApp({
   // City Admin Table Data State (Directly populated from PostgreSQL Database)
   const [cityAdminsTable, setCityAdminsTable] = useState(() => initialCache?.cityAdminsTable || []);
   const [dailyDeliverySummary, setDailyDeliverySummary] = useState(() => initialCache?.dailyDeliverySummary || null);
+  const [helpDeskData, setHelpDeskData] = useState(() => initialCache?.helpDeskData || null);
 
   // Analysis Modal State
   const [analyzingRequest, setAnalyzingRequest] = useState(null);
@@ -144,6 +146,14 @@ export default function SuperAdminApp({
             extract: (d) => (d && d.status === 'success' ? d : null),
             onSuccess: (summary) => {
               if (summary) setDailyDeliverySummary(summary);
+            },
+          },
+          {
+            key: 'helpDeskData',
+            endpoint: '/events/help-desk/?range=7d',
+            extract: (d) => (d && d.status === 'success' ? d : null),
+            onSuccess: (hd) => {
+              if (hd) setHelpDeskData(hd);
             },
           },
         ],
@@ -512,6 +522,10 @@ export default function SuperAdminApp({
         pendingDocCount={vendorDocuments.filter(d => !d.is_verified).length}
         pendingItemDeletionCount={items.filter(i => i.deletion_requested === true).length}
         pendingAccountDeletionCount={accountDeletionRequests.filter(r => r.status === 'pending').length}
+        helpSupportBadgeCount={
+          (helpDeskData?.summary?.payment_helpdesk_count || 0) +
+          (helpDeskData?.summary?.open_bug_reports_count || 0)
+        }
         setShowLogoutConfirm={setShowLogoutConfirm}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
@@ -733,6 +747,15 @@ export default function SuperAdminApp({
                   onRefresh={() => fetchAllData(true)}
                   handleAccountDeletionAction={handleAccountDeletionAction}
                   isRefreshing={isRefreshing}
+                />
+              )}
+
+              {activeTab === 'help_support' && (
+                <HelpSupportView
+                  initialSummary={helpDeskData}
+                  onSummaryChange={(summary) =>
+                    setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
+                  }
                 />
               )}
 

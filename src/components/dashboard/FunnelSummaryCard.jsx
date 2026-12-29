@@ -1,23 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { TrendingDown, ShoppingCart, AlertTriangle } from 'lucide-react';
-import { FUNNEL_STAGES, fetchFunnelData, getMockFunnelData } from '../../services/analyticsService';
+import { TrendingDown, ShoppingCart, AlertTriangle, Headphones } from 'lucide-react';
+import {
+  FUNNEL_STAGES,
+  fetchFunnelData,
+  fetchHelpDeskData,
+  getEmptyFunnelData,
+} from '../../services/analyticsService';
 
-export default function FunnelSummaryCard({ onViewAnalytics }) {
-  const [data, setData] = useState(() => getMockFunnelData());
+export default function FunnelSummaryCard({ onViewAnalytics, onOpenHelpDesk, cityScope = null }) {
+  const [data, setData] = useState(() => getEmptyFunnelData());
+  const [helpSummary, setHelpSummary] = useState(null);
   const [isLive, setIsLive] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    fetchFunnelData('7d').then((live) => {
-      if (mounted && live && live.funnel) {
-        setData(live);
+    Promise.all([
+      fetchFunnelData('7d', cityScope),
+      fetchHelpDeskData('7d', cityScope),
+    ]).then(([liveFunnel, liveHelpDesk]) => {
+      if (!mounted) return;
+      if (liveFunnel && liveFunnel.funnel) {
+        setData(liveFunnel);
         setIsLive(true);
+      }
+      if (liveHelpDesk && liveHelpDesk.summary) {
+        setHelpSummary(liveHelpDesk.summary);
       }
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [cityScope]);
 
   const funnel = data.funnel || {};
   const stages = FUNNEL_STAGES.map((s, i) => {
@@ -27,9 +40,12 @@ export default function FunnelSummaryCard({ onViewAnalytics }) {
     return { ...s, count, drop };
   });
 
-  const topCount = stages[0]?.count || 1;
+  const rawTop = stages[0]?.count || 0;
+  const topCount = rawTop > 0 ? rawTop : 1;
   const bottomCount = stages[stages.length - 1]?.count || 0;
-  const overallConv = ((bottomCount / topCount) * 100).toFixed(1);
+  const overallConv = rawTop > 0 ? ((bottomCount / rawTop) * 100).toFixed(1) : '0.0';
+  const abandonedCount = helpSummary?.cart_no_checkout_count ?? data.cart_abandoned_count ?? 0;
+  const paymentEscalatedCount = helpSummary?.payment_helpdesk_count ?? 0;
 
   return (
     <div style={{
@@ -54,23 +70,46 @@ export default function FunnelSummaryCard({ onViewAnalytics }) {
               <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>Order Funnel Drop-off</h3>
               <span style={{
                 fontSize: '0.68rem', fontWeight: 800, padding: '2px 8px', borderRadius: 20,
-                background: isLive ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.14)',
-                color: isLive ? '#047857' : '#b45309'
+                background: isLive ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.16)',
+                color: isLive ? '#047857' : '#64748b'
               }}>
-                {isLive ? 'LIVE (7D)' : 'SAMPLE'}
+                {isLive ? 'LIVE (7D)' : 'LOADING'}
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>Where users convert or drop off across the checkout journey</p>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>Where consumers convert, leave carts, or fail payment</p>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {paymentEscalatedCount > 0 && onOpenHelpDesk && (
+            <button
+              type="button"
+              onClick={onOpenHelpDesk}
+              style={{
+                background: 'rgba(220,38,38,0.12)', color: '#dc2626',
+                border: '1px solid rgba(220,38,38,0.24)',
+                borderRadius: 20, padding: '4px 12px', fontSize: '0.75rem', fontWeight: 800,
+                display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer'
+              }}
+            >
+              <Headphones size={12} /> {paymentEscalatedCount} Urgent (2+ Pay Fails)
+            </button>
+          )}
           <div style={{
-            background: 'rgba(239,68,68,0.1)', color: '#ef4444',
+            background: 'rgba(245,158,11,0.12)', color: '#b45309',
             borderRadius: 20, padding: '4px 12px', fontSize: '0.75rem', fontWeight: 700,
             display: 'flex', alignItems: 'center', gap: 5
           }}>
-            <AlertTriangle size={12} /> {data.cart_abandoned_count || 0} Abandoned
+            <AlertTriangle size={12} /> {abandonedCount} Cart Only (No Checkout)
           </div>
+          {onOpenHelpDesk && (
+            <button
+              className="btn-secondary"
+              style={{ padding: '6px 12px', fontSize: '0.78rem', fontWeight: 700 }}
+              onClick={onOpenHelpDesk}
+            >
+              Help Desk
+            </button>
+          )}
           <button
             className="btn-secondary"
             style={{ padding: '6px 12px', fontSize: '0.78rem' }}

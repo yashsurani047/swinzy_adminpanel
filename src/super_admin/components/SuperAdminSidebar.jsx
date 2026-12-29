@@ -21,7 +21,8 @@ import {
   Compass,
   Activity,
   UserX,
-  Clapperboard
+  Clapperboard,
+  Headphones
 } from 'lucide-react';
 
 export default function SuperAdminSidebar({
@@ -33,6 +34,7 @@ export default function SuperAdminSidebar({
   pendingDocCount = 0,
   pendingItemDeletionCount = 0,
   pendingAccountDeletionCount = 0,
+  helpSupportBadgeCount = 0,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -51,6 +53,13 @@ export default function SuperAdminSidebar({
       items: [
         { id: 'dashboard', label: 'Super Dashboard', icon: LayoutDashboard },
         { id: 'user_analytics', label: 'Platform Analytics', icon: Activity },
+        {
+          id: 'help_support',
+          label: 'Help & Support Desk',
+          icon: Headphones,
+          badge: helpSupportBadgeCount,
+          highlightBadge: helpSupportBadgeCount > 0
+        },
       ]
     },
     {

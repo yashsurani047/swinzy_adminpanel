@@ -16,7 +16,8 @@ import {
   ChevronRight,
   Building2,
   UserX,
-  Activity
+  Activity,
+  Headphones
 } from 'lucide-react';
 
 export default function CityAdminSidebar({
@@ -28,6 +29,7 @@ export default function CityAdminSidebar({
   pendingDocCount = 0,
   pendingItemDeletionCount = 0,
   pendingAccountDeletionCount = 0,
+  helpSupportBadgeCount = 0,
   setShowLogoutConfirm,
   isOpen = false,
   onClose,
@@ -43,6 +45,7 @@ export default function CityAdminSidebar({
   const navItems = [
     { id: 'dashboard', label: 'City Dashboard', icon: LayoutDashboard },
     { id: 'user_analytics', label: 'City Analytics & Data', icon: Activity },
+    { id: 'help_support', label: 'Help & Support Desk', icon: Headphones, badge: helpSupportBadgeCount },
     { id: 'orders', label: 'City Orders', icon: ShoppingBag, permission: 'can_manage_orders' },
     { id: 'vendors', label: 'City Kitchens', icon: Store, permission: 'can_manage_vendors' },
     { id: 'menu', label: 'Menu Dishes', icon: Utensils, permission: 'can_manage_menu' },
