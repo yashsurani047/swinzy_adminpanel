@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   Bug,
+  Calendar,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -11,7 +13,9 @@ import {
   Headphones,
   Image as ImageIcon,
   Layers,
+  Mail,
   MapPin,
+  Package,
   Phone,
   RefreshCw,
   Search,
@@ -23,7 +27,11 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { fetchHelpDeskData, updateHelpDeskTicket } from '../services/analyticsService';
+import {
+  fetchConsumerActivityDetail,
+  fetchHelpDeskData,
+  updateHelpDeskTicket,
+} from '../services/analyticsService';
 
 export const HELP_DESK_RANGES = [
   { value: '1d', label: 'Last 24h' },
@@ -227,14 +235,59 @@ function StatusPill({ status }) {
   );
 }
 
-function ConsumerContactBlock({ name, badge, phone, email, city, copiedPhone, onCopyPhone }) {
+const PHONE_SOURCE_LABELS = {
+  registered: 'OTP Registered',
+  survey: 'From Survey',
+  deletion_request: 'From Request',
+  event: 'From App Event',
+  address: 'From Address',
+  partner_account: 'Matched Partner',
+};
+
+function ConsumerContactBlock({
+  userId = null,
+  name,
+  badge,
+  phone,
+  phoneSource = '',
+  email,
+  city,
+  totalOrdersCount = 0,
+  totalSpent = 0,
+  copiedPhone,
+  onCopyPhone,
+  onInspectConsumer = null,
+}) {
+  const canInspect = Boolean(userId && onInspectConsumer);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         <User size={14} color="var(--primary-accent)" />
-        <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.91rem' }}>
-          {name || 'Consumer'}
-        </span>
+        {canInspect ? (
+          <button
+            type="button"
+            onClick={() => onInspectConsumer(userId)}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              fontWeight: 800,
+              color: 'var(--text-main)',
+              fontSize: '0.92rem',
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              textDecorationColor: 'rgba(99,102,241,0.45)',
+              textUnderlineOffset: '3px',
+            }}
+            title="Click to inspect full order & activity history"
+          >
+            {name || `Consumer #${userId}`}
+          </button>
+        ) : (
+          <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.91rem' }}>
+            {name || 'Consumer'}
+          </span>
+        )}
         {badge && (
           <span
             style={{
@@ -251,6 +304,20 @@ function ConsumerContactBlock({ name, badge, phone, email, city, copiedPhone, on
             {badge}
           </span>
         )}
+        {totalOrdersCount > 0 && (
+          <span
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              padding: '2px 7px',
+              borderRadius: 999,
+              background: 'rgba(16,185,129,0.12)',
+              color: '#047857',
+            }}
+          >
+            {totalOrdersCount} orders • {fmtCurrency(totalSpent)}
+          </span>
+        )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         {phone ? (
@@ -262,10 +329,10 @@ function ConsumerContactBlock({ name, badge, phone, email, city, copiedPhone, on
                 alignItems: 'center',
                 gap: 4,
                 fontSize: '0.8rem',
-                fontWeight: 700,
-                color: '#2563eb',
+                fontWeight: 800,
+                color: '#1d4ed8',
                 textDecoration: 'none',
-                background: 'rgba(59,130,246,0.08)',
+                background: 'rgba(59,130,246,0.1)',
                 padding: '2px 8px',
                 borderRadius: 6,
               }}
@@ -292,9 +359,26 @@ function ConsumerContactBlock({ name, badge, phone, email, city, copiedPhone, on
               <Copy size={11} />
               {copiedPhone === phone ? 'Copied' : 'Copy'}
             </button>
+            {phoneSource && phoneSource !== 'registered' && PHONE_SOURCE_LABELS[phoneSource] && (
+              <span style={{ fontSize: '0.67rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                ({PHONE_SOURCE_LABELS[phoneSource]})
+              </span>
+            )}
           </>
         ) : (
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>No mobile on file</span>
+          <span
+            style={{
+              fontSize: '0.73rem',
+              fontWeight: 700,
+              color: '#64748b',
+              background: 'var(--surface-subtle)',
+              border: '1px solid var(--border-color)',
+              padding: '2px 7px',
+              borderRadius: 6,
+            }}
+          >
+            Google Auth • No Phone Linked
+          </span>
         )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
@@ -303,7 +387,35 @@ function ConsumerContactBlock({ name, badge, phone, email, city, copiedPhone, on
             <MapPin size={11} /> {city}
           </span>
         )}
-        {email && <span>{email}</span>}
+        {email && (
+          <a
+            href={`mailto:${email}`}
+            style={{ color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+          >
+            <Mail size={11} /> {email}
+          </a>
+        )}
+        {canInspect && (
+          <button
+            type="button"
+            onClick={() => onInspectConsumer(userId)}
+            style={{
+              background: 'rgba(99,102,241,0.1)',
+              color: '#4f46e5',
+              border: 'none',
+              borderRadius: 6,
+              padding: '2px 8px',
+              fontSize: '0.71rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            <Activity size={11} /> Full Activity &amp; Orders →
+          </button>
+        )}
       </div>
     </div>
   );
@@ -494,6 +606,538 @@ function TriageControls({ ticketType, ticketKey, bugId, userId, currentStatus, e
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPreviewImage }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('all'); // all | orders | cart | subs | events | addresses_bugs
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    setDetail(null);
+    setActiveTab('all');
+    fetchConsumerActivityDetail(userId).then((res) => {
+      if (!mounted) return;
+      if (res && res.status === 'success') setDetail(res);
+      setLoading(false);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [userId]);
+
+  if (!userId) return null;
+
+  const profile = detail?.profile || {};
+  const stats = detail?.stats || {};
+  const orders = detail?.orders || [];
+  const subs = detail?.subscriptions || [];
+  const cartItems = detail?.cart_items || [];
+  const events = detail?.events || [];
+  const addresses = profile.addresses || [];
+  const bugReports = detail?.bug_reports || [];
+
+  const tabs = [
+    { id: 'all', label: 'All Details' },
+    { id: 'orders', label: `Ordered Items (${orders.length})` },
+    { id: 'cart', label: `Cart (${cartItems.length})` },
+    { id: 'subs', label: `Subscriptions (${subs.length})` },
+    { id: 'events', label: `App Activity (${events.length})` },
+    { id: 'addresses_bugs', label: `Addresses & Bugs (${addresses.length + bugReports.length})` },
+  ];
+
+  const showOrders = activeTab === 'all' || activeTab === 'orders';
+  const showCart = activeTab === 'all' || activeTab === 'cart';
+  const showSubs = activeTab === 'all' || activeTab === 'subs';
+  const showEvents = activeTab === 'all' || activeTab === 'events';
+  const showAddrBugs = activeTab === 'all' || activeTab === 'addresses_bugs';
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(15, 23, 42, 0.65)',
+        backdropFilter: 'blur(3px)',
+        zIndex: 10000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: 'var(--card-bg)',
+          borderRadius: 18,
+          width: 'min(1020px, 96vw)',
+          maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          boxShadow: '0 24px 60px rgba(15,23,42,0.32)',
+          border: '1px solid var(--border-color)',
+        }}
+      >
+        {/* Top Modal Header */}
+        <div
+          style={{
+            padding: '18px 22px',
+            borderBottom: '1px solid var(--border-color)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: 14,
+            background: 'var(--surface-subtle)',
+          }}
+        >
+          {loading ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+              <div className="shimmer-box" style={{ height: 22, width: 220 }} />
+              <div className="shimmer-box" style={{ height: 14, width: 320 }} />
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                  {profile.name || `Consumer #${userId}`}
+                </h3>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: profile.is_verified ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.16)',
+                    color: profile.is_verified ? '#047857' : '#475569',
+                  }}
+                >
+                  {profile.is_verified ? 'Verified Consumer' : 'Unverified'}
+                </span>
+                {profile.created_at && (
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    Joined {fmtDateTime(profile.created_at)}
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                {profile.phone ? (
+                  <>
+                    <a
+                      href={`tel:${profile.phone}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '3px 10px',
+                        borderRadius: 8,
+                        background: 'rgba(37,99,235,0.12)',
+                        color: '#1d4ed8',
+                        fontWeight: 800,
+                        fontSize: '0.82rem',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <Phone size={13} /> {profile.phone}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => onCopyPhone(profile.phone)}
+                      style={{
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--card-bg)',
+                        color: 'var(--text-main)',
+                        borderRadius: 7,
+                        padding: '3px 8px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {copiedPhone === profile.phone ? 'Copied!' : 'Copy Phone'}
+                    </button>
+                  </>
+                ) : (
+                  <span style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 700 }}>
+                    Google Sign-In • Mobile Not Linked Yet
+                  </span>
+                )}
+                {profile.email && (
+                  <a
+                    href={`mailto:${profile.email}`}
+                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <Mail size={13} /> {profile.email}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              border: '1px solid var(--border-color)',
+              background: 'var(--card-bg)',
+              color: 'var(--text-main)',
+              borderRadius: 10,
+              width: 34,
+              height: 34,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <X size={17} />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div style={{ padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {loading ? (
+            <HelpDeskSkeleton />
+          ) : !detail ? (
+            <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>
+              Could not load consumer details.
+            </div>
+          ) : (
+            <>
+              {/* Summary KPIs */}
+              <div className="kpi-grid-modern" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+                <div className="kpi-card-modern" style={{ borderLeft: '4px solid #10b981' }}>
+                  <span className="stat-title">Total Orders Placed</span>
+                  <div className="stat-value">{stats.total_orders ?? 0}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {stats.completed_orders ?? 0} active/completed • {stats.cancelled_orders ?? 0} cancelled
+                  </div>
+                </div>
+                <div className="kpi-card-modern" style={{ borderLeft: '4px solid #6366f1' }}>
+                  <span className="stat-title">Total Amount Spent</span>
+                  <div className="stat-value" style={{ color: '#4f46e5' }}>{fmtCurrency(stats.total_spent)}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {stats.active_subscriptions_count ?? 0} active subscriptions
+                  </div>
+                </div>
+                <div className="kpi-card-modern" style={{ borderLeft: '4px solid #f59e0b' }}>
+                  <span className="stat-title">Current Live Cart</span>
+                  <div className="stat-value" style={{ color: '#b45309' }}>{fmtCurrency(stats.current_cart_value)}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {stats.current_cart_items_count ?? 0} items waiting in cart
+                  </div>
+                </div>
+                <div className="kpi-card-modern" style={{ borderLeft: '4px solid #dc2626' }}>
+                  <span className="stat-title">Tracked App Events</span>
+                  <div className="stat-value">{stats.total_events ?? 0}</div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {stats.payment_failures_count ?? 0} payment fails • {stats.bug_reports_count ?? 0} bugs
+                  </div>
+                </div>
+              </div>
+
+              {/* Section Navigation inside Modal */}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      border: activeTab === t.id ? '1px solid var(--primary-accent)' : '1px solid var(--border-color)',
+                      background: activeTab === t.id ? 'var(--primary-accent)' : 'var(--surface-subtle)',
+                      color: activeTab === t.id ? '#fff' : 'var(--text-main)',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* 1. Ordered Items */}
+              {showOrders && (
+                <SubGroup title="All Ordered Items History" count={orders.length} accent="#10b981" defaultOpen>
+                  {orders.length === 0 ? (
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: 10 }}>
+                      No orders placed by this consumer yet.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {orders.map((o) => (
+                        <div
+                          key={o.id}
+                          style={{
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 10,
+                            padding: 12,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            flexWrap: 'wrap',
+                            gap: 10,
+                            background: 'var(--surface-subtle)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 800, color: 'var(--primary-accent)', fontSize: '0.8rem' }}>
+                                #{o.id}
+                              </span>
+                              <span style={{ fontWeight: 800, color: 'var(--text-main)', fontSize: '0.9rem' }}>
+                                {o.item_name} ×{o.quantity}
+                              </span>
+                              {o.is_subscription && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 800, background: 'rgba(99,102,241,0.12)', color: '#4f46e5', padding: '2px 7px', borderRadius: 999 }}>
+                                  Subscription ({o.total_days}d)
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                              <span><Store size={11} style={{ verticalAlign: 'middle' }} /> {o.kitchen_name}</span>
+                              {o.meal_type && <span>• {o.meal_type}</span>}
+                              <span>• {o.payment_method} ({o.payment_status || 'pending'})</span>
+                              <span>• {fmtDateTime(o.created_at)}</span>
+                            </div>
+                            {o.delivery_address && (
+                              <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                                <MapPin size={11} style={{ verticalAlign: 'middle' }} /> {o.delivery_address}{o.city ? `, ${o.city}` : ''}
+                              </div>
+                            )}
+                            {o.cancellation_reason && (
+                              <div style={{ fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>
+                                Reason: {o.cancellation_reason}
+                              </div>
+                            )}
+                          </div>
+
+                          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
+                            <span style={{ fontWeight: 900, fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                              {fmtCurrency(o.total_amount)}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: '0.71rem',
+                                fontWeight: 800,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                background: 'var(--card-bg)',
+                                border: '1px solid var(--border-color)',
+                                color: 'var(--text-main)',
+                                textTransform: 'capitalize',
+                              }}
+                            >
+                              {o.order_status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </SubGroup>
+              )}
+
+              {/* 2. Live Cart Contents */}
+              {showCart && (
+                <SubGroup title="Current Items Sitting in Cart" count={cartItems.length} accent="#d97706" defaultOpen={cartItems.length > 0}>
+                  {cartItems.length === 0 ? (
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: 10 }}>
+                      Cart is currently empty.
+                    </div>
+                  ) : (
+                    <OrderingItemsList items={cartItems} totalAmount={stats.current_cart_value} />
+                  )}
+                </SubGroup>
+              )}
+
+              {/* 3. Subscriptions */}
+              {showSubs && (
+                <SubGroup title="Tiffin / Meal Subscriptions" count={subs.length} accent="#6366f1" defaultOpen={subs.length > 0}>
+                  {subs.length === 0 ? (
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: 10 }}>
+                      No subscriptions found.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {subs.map((s) => (
+                        <div
+                          key={s.id}
+                          style={{
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 10,
+                            padding: 10,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 10,
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '0.86rem', color: 'var(--text-main)' }}>
+                              <Calendar size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                              {s.item_name} • {s.kitchen_name}
+                            </div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                              {s.start_date} → {s.end_date} • Used {s.used_days}/{s.total_days} days ({s.remaining_days} left)
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontWeight: 800 }}>{fmtCurrency(s.total_amount)}</span>
+                            <StatusPill status={s.status === 'active' ? 'contacted' : 'resolved'} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </SubGroup>
+              )}
+
+              {/* 4. App Event Timeline */}
+              {showEvents && (
+                <SubGroup title="Consumer App Activity & Click Timeline" count={events.length} accent="#3b82f6" defaultOpen={events.length > 0}>
+                  {events.length === 0 ? (
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', padding: 10 }}>
+                      No tracked app events recorded yet for this consumer.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {events.map((ev) => (
+                        <div
+                          key={ev.id}
+                          style={{
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 9,
+                            padding: '8px 12px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 10,
+                            flexWrap: 'wrap',
+                            fontSize: '0.79rem',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <Package size={13} color={ev.event === 'payment_failed' ? '#dc2626' : '#3b82f6'} />
+                            <strong style={{ color: ev.event === 'payment_failed' ? '#dc2626' : 'var(--text-main)' }}>
+                              {ev.event}
+                            </strong>
+                            {ev.item_name && <span>• {ev.item_name}</span>}
+                            {ev.kitchen_name && <span style={{ color: 'var(--text-muted)' }}>({ev.kitchen_name})</span>}
+                            {ev.screen_name && <span style={{ color: 'var(--text-muted)' }}>@ {ev.screen_name}</span>}
+                            {ev.extra_data?.reason && (
+                              <span style={{ color: '#dc2626', fontWeight: 700 }}>— {ev.extra_data.reason}</span>
+                            )}
+                          </div>
+                          <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                            {fmtDateTime(ev.timestamp)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </SubGroup>
+              )}
+
+              {/* 5. Saved Addresses & Bug Reports */}
+              {showAddrBugs && (
+                <SubGroup title="Saved Delivery Addresses & Submitted Bugs" count={addresses.length + bugReports.length} accent="#059669" defaultOpen>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+                    <div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 6 }}>
+                        Saved Addresses ({addresses.length})
+                      </div>
+                      {addresses.length === 0 ? (
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No saved addresses.</div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {addresses.map((a) => (
+                            <div
+                              key={a.id}
+                              style={{
+                                border: '1px solid var(--border-color)',
+                                borderRadius: 8,
+                                padding: 8,
+                                fontSize: '0.78rem',
+                              }}
+                            >
+                              <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>
+                                {a.city || 'City'} {a.is_default ? '• Default' : ''}
+                              </div>
+                              <div style={{ color: 'var(--text-muted)' }}>{a.address}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-muted)', marginBottom: 6 }}>
+                        Bug Reports ({bugReports.length})
+                      </div>
+                      {bugReports.length === 0 ? (
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No bug reports from this user.</div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {bugReports.map((b) => (
+                            <div
+                              key={b.id}
+                              style={{
+                                border: '1px solid var(--border-color)',
+                                borderRadius: 8,
+                                padding: 8,
+                                fontSize: '0.78rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 4,
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <strong>{formatCategoryTitle(b.category)}</strong>
+                                <StatusPill status={b.status} />
+                              </div>
+                              <div>{b.comment}</div>
+                              {b.screenshot_url && (
+                                <button
+                                  type="button"
+                                  onClick={() => onPreviewImage(b.screenshot_url)}
+                                  style={{
+                                    alignSelf: 'flex-start',
+                                    border: '1px solid var(--border-color)',
+                                    background: 'var(--surface-subtle)',
+                                    borderRadius: 6,
+                                    padding: '2px 7px',
+                                    fontSize: '0.72rem',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  View Screenshot
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </SubGroup>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -797,6 +1441,7 @@ export default function HelpSupportView({
   const [errorMsg, setErrorMsg] = useState('');
   const [busyTicketKey, setBusyTicketKey] = useState(null);
   const [copiedPhone, setCopiedPhone] = useState('');
+  const [inspectUserId, setInspectUserId] = useState(null);
   const [previewImg, setPreviewImg] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
@@ -910,12 +1555,17 @@ export default function HelpSupportView({
       }}
     >
       <ConsumerContactBlock
+        userId={ticket.user_id}
         name={ticket.consumer_name}
         phone={ticket.consumer_phone}
+        phoneSource={ticket.phone_source}
         email={ticket.consumer_email}
         city={ticket.city}
+        totalOrdersCount={ticket.total_orders_count}
+        totalSpent={ticket.total_spent}
         copiedPhone={copiedPhone}
         onCopyPhone={handleCopyPhone}
+        onInspectConsumer={setInspectUserId}
       />
 
       <div>
@@ -976,12 +1626,17 @@ export default function HelpSupportView({
       }}
     >
       <ConsumerContactBlock
+        userId={row.user_id}
         name={row.consumer_name}
         phone={row.consumer_phone}
+        phoneSource={row.phone_source}
         email={row.consumer_email}
         city={row.city}
+        totalOrdersCount={row.total_orders_count}
+        totalSpent={row.total_spent}
         copiedPhone={copiedPhone}
         onCopyPhone={handleCopyPhone}
+        onInspectConsumer={setInspectUserId}
       />
 
       <div>
@@ -1031,6 +1686,7 @@ export default function HelpSupportView({
         }}
       >
         <ConsumerContactBlock
+          userId={bug.reporter_type === 'consumer' ? bug.user_id : null}
           name={bug.reporter_name || 'App User'}
           badge={bug.reporter_type}
           phone={bug.reporter_phone}
@@ -1038,6 +1694,7 @@ export default function HelpSupportView({
           city={bug.city}
           copiedPhone={copiedPhone}
           onCopyPhone={handleCopyPhone}
+          onInspectConsumer={bug.reporter_type === 'consumer' ? setInspectUserId : null}
         />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -1326,12 +1983,17 @@ export default function HelpSupportView({
                   }}
                 >
                   <ConsumerContactBlock
+                    userId={item.user_id}
                     name={item.consumer_name}
                     phone={item.consumer_phone}
+                    phoneSource={item.phone_source}
                     email={item.consumer_email}
                     city={item.city}
+                    totalOrdersCount={item.total_orders_count}
+                    totalSpent={item.total_spent}
                     copiedPhone={copiedPhone}
                     onCopyPhone={handleCopyPhone}
+                    onInspectConsumer={setInspectUserId}
                   />
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#b45309' }}>
                     {item.failure_reason} • {fmtCurrency(item.amount)}
@@ -1422,12 +2084,16 @@ export default function HelpSupportView({
                   }}
                 >
                   <ConsumerContactBlock
+                    userId={u.user_id}
                     name={u.consumer_name}
                     phone={u.consumer_phone}
+                    phoneSource={u.phone_source}
                     email={u.consumer_email}
                     city={u.city}
+                    totalOrdersCount={u.total_orders_count}
                     copiedPhone={copiedPhone}
                     onCopyPhone={handleCopyPhone}
+                    onInspectConsumer={setInspectUserId}
                   />
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <span>{u.screen_name || u.flow || chunk?.label}</span>
@@ -1783,6 +2449,16 @@ export default function HelpSupportView({
         </div>
       )}
 
+      {inspectUserId && (
+        <ConsumerActivityModal
+          userId={inspectUserId}
+          onClose={() => setInspectUserId(null)}
+          copiedPhone={copiedPhone}
+          onCopyPhone={handleCopyPhone}
+          onPreviewImage={setPreviewImg}
+        />
+      )}
+
       {previewImg && (
         <div
           onClick={() => setPreviewImg(null)}
@@ -1790,7 +2466,7 @@ export default function HelpSupportView({
             position: 'fixed',
             inset: 0,
             background: 'rgba(15,23,42,0.72)',
-            zIndex: 9999,
+            zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

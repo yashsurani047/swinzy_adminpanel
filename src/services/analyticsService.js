@@ -93,6 +93,15 @@ export async function fetchHelpDeskData(dateRange = '7d', cityScope = null) {
   return null;
 }
 
+export async function fetchConsumerActivityDetail(userId) {
+  try {
+    if (!userId) return null;
+    const res = await apiFetch(`/events/consumer-detail/${encodeURIComponent(userId)}/`);
+    if (res.ok) return await res.json();
+  } catch (_err) {}
+  return null;
+}
+
 export async function updateHelpDeskTicket(payload) {
   try {
     const res = await apiFetch('/events/help-desk/action/', {
