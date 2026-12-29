@@ -28,6 +28,7 @@ export default function HelpDeskApp({
   onLogout = null,
 }) {
   const [selectedNavId, setSelectedNavId] = useState('overview');
+  const [navTick, setNavTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange, setDateRange] = useState('7d');
   const [selectedCity, setSelectedCity] = useState(cityScope || 'all');
@@ -52,6 +53,7 @@ export default function HelpDeskApp({
 
   const handleSelectNav = (id) => {
     setSelectedNavId(id);
+    setNavTick((t) => t + 1);
     setIsMobileSidebarOpen(false);
   };
 
@@ -389,6 +391,7 @@ export default function HelpDeskApp({
           <HelpSupportView
             cityScope={cityScope}
             selectedNavId={selectedNavId}
+            navResetNonce={navTick}
             onSelectNavId={setSelectedNavId}
             externalSearchQuery={searchQuery}
             dateRange={dateRange}

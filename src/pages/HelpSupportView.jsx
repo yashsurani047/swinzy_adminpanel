@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   Bug,
   Calendar,
   ChevronDown,
@@ -610,7 +611,7 @@ function TriageControls({ ticketType, ticketKey, bugId, userId, currentStatus, e
   );
 }
 
-function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPreviewImage }) {
+function ConsumerDetailPage({ userId, onBack, copiedPhone, onCopyPhone, onPreviewImage }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all'); // all | orders | cart | subs | events | addresses_bugs
@@ -657,62 +658,54 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
   const showAddrBugs = activeTab === 'all' || activeTab === 'addresses_bugs';
 
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(3px)',
-        zIndex: 10000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-      }}
-    >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Full-Page Top Bar + Consumer Header */}
       <div
-        onClick={(e) => e.stopPropagation()}
+        className="card-section"
         style={{
-          background: 'var(--card-bg)',
-          borderRadius: 18,
-          width: 'min(1020px, 96vw)',
-          maxHeight: '90vh',
+          marginBottom: 0,
           display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          boxShadow: '0 24px 60px rgba(15,23,42,0.32)',
-          border: '1px solid var(--border-color)',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          gap: 14,
         }}
       >
-        {/* Top Modal Header */}
-        <div
-          style={{
-            padding: '18px 22px',
-            borderBottom: '1px solid var(--border-color)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: 14,
-            background: 'var(--surface-subtle)',
-          }}
-        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minWidth: 240 }}>
+          <div>
+            <button
+              type="button"
+              onClick={onBack}
+              className="btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+              }}
+            >
+              <ArrowLeft size={14} /> Back to Help Desk List
+            </button>
+          </div>
+
           {loading ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-              <div className="shimmer-box" style={{ height: 22, width: 220 }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="shimmer-box" style={{ height: 24, width: 220 }} />
               <div className="shimmer-box" style={{ height: 14, width: 320 }} />
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
                   {profile.name || `Consumer #${userId}`}
-                </h3>
+                </h2>
                 <span
                   style={{
-                    fontSize: '0.7rem',
+                    fontSize: '0.72rem',
                     fontWeight: 800,
-                    padding: '2px 8px',
+                    padding: '2px 9px',
                     borderRadius: 999,
                     background: profile.is_verified ? 'rgba(16,185,129,0.12)' : 'rgba(148,163,184,0.16)',
                     color: profile.is_verified ? '#047857' : '#475569',
@@ -721,7 +714,7 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
                   {profile.is_verified ? 'Verified Consumer' : 'Unverified'}
                 </span>
                 {profile.created_at && (
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     Joined {fmtDateTime(profile.created_at)}
                   </span>
                 )}
@@ -736,12 +729,12 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 5,
-                        padding: '3px 10px',
+                        padding: '4px 10px',
                         borderRadius: 8,
                         background: 'rgba(37,99,235,0.12)',
                         color: '#1d4ed8',
                         fontWeight: 800,
-                        fontSize: '0.82rem',
+                        fontSize: '0.84rem',
                         textDecoration: 'none',
                       }}
                     >
@@ -752,11 +745,11 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
                       onClick={() => onCopyPhone(profile.phone)}
                       style={{
                         border: '1px solid var(--border-color)',
-                        background: 'var(--card-bg)',
+                        background: 'var(--surface-subtle)',
                         color: 'var(--text-main)',
                         borderRadius: 7,
-                        padding: '3px 8px',
-                        fontSize: '0.72rem',
+                        padding: '4px 9px',
+                        fontSize: '0.73rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -772,7 +765,7 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
                 {profile.email && (
                   <a
                     href={`mailto:${profile.email}`}
-                    style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >
                     <Mail size={13} /> {profile.email}
                   </a>
@@ -780,38 +773,18 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
               </div>
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              border: '1px solid var(--border-color)',
-              background: 'var(--card-bg)',
-              color: 'var(--text-main)',
-              borderRadius: 10,
-              width: 34,
-              height: 34,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            <X size={17} />
-          </button>
         </div>
+      </div>
 
-        {/* Scrollable Body */}
-        <div style={{ padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {loading ? (
-            <HelpDeskSkeleton />
-          ) : !detail ? (
-            <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>
-              Could not load consumer details.
-            </div>
-          ) : (
-            <>
+      {/* Full-Page Body */}
+      {loading ? (
+        <HelpDeskSkeleton />
+      ) : !detail ? (
+        <div className="card-section" style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)' }}>
+          Could not load consumer details.
+        </div>
+      ) : (
+        <>
               {/* Summary KPIs */}
               <div className="kpi-grid-modern" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
                 <div className="kpi-card-modern" style={{ borderLeft: '4px solid #10b981' }}>
@@ -1134,10 +1107,8 @@ function ConsumerActivityModal({ userId, onClose, copiedPhone, onCopyPhone, onPr
                   </div>
                 </SubGroup>
               )}
-            </>
-          )}
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -1353,6 +1324,7 @@ function SubGroup({ title, subtitle = '', count = 0, accent = '#6366f1', default
         borderRadius: 14,
         background: 'var(--surface-subtle)',
         overflow: 'hidden',
+        flexShrink: 0,
       }}
     >
       <button
@@ -1420,6 +1392,7 @@ export default function HelpSupportView({
   onSummaryChange = null,
   onDataLoaded = null,
   selectedNavId = null,
+  navResetNonce = 0,
   onSelectNavId = null,
   externalSearchQuery = null,
   dateRange: controlledDateRange = null,
@@ -1776,8 +1749,25 @@ export default function HelpSupportView({
     );
   };
 
+  // Exit consumer full-page view cleanly when switching sidebar section
+  useEffect(() => {
+    setInspectUserId(null);
+  }, [activeNavId, navResetNonce, dateRange, selectedCity]);
+
   // Determine what to render on the right pane based on activeNavId
   const renderMainPane = () => {
+    if (inspectUserId) {
+      return (
+        <ConsumerDetailPage
+          userId={inspectUserId}
+          onBack={() => setInspectUserId(null)}
+          copiedPhone={copiedPhone}
+          onCopyPhone={handleCopyPhone}
+          onPreviewImage={setPreviewImg}
+        />
+      );
+    }
+
     if (loading) {
       return <HelpDeskSkeleton />;
     }
@@ -2447,16 +2437,6 @@ export default function HelpSupportView({
 
           <div style={{ minWidth: 0 }}>{renderMainPane()}</div>
         </div>
-      )}
-
-      {inspectUserId && (
-        <ConsumerActivityModal
-          userId={inspectUserId}
-          onClose={() => setInspectUserId(null)}
-          copiedPhone={copiedPhone}
-          onCopyPhone={handleCopyPhone}
-          onPreviewImage={setPreviewImg}
-        />
       )}
 
       {previewImg && (
