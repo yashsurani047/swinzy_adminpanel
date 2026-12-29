@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   CreditCard,
+  ExternalLink,
   Headphones,
   Image as ImageIcon,
   Layers,
@@ -22,14 +23,14 @@ import {
 } from 'lucide-react';
 import { fetchHelpDeskData, updateHelpDeskTicket } from '../services/analyticsService';
 
-const RANGE_OPTIONS = [
+export const HELP_DESK_RANGES = [
   { value: '1d', label: 'Last 24h' },
   { value: '7d', label: 'Last 7 Days' },
   { value: '30d', label: 'Last 30 Days' },
   { value: 'all', label: 'All Time' },
 ];
 
-const STATUS_STYLES = {
+export const STATUS_STYLES = {
   open: { label: 'Open / Needs Action', bg: 'rgba(239,68,68,0.12)', color: '#dc2626' },
   in_progress: { label: 'In Progress', bg: 'rgba(245,158,11,0.14)', color: '#b45309' },
   contacted: { label: 'Contacted', bg: 'rgba(59,130,246,0.12)', color: '#2563eb' },
@@ -59,24 +60,24 @@ const REPORTER_LABELS = {
   vendor: 'Partner App (Swinzy Partner)',
 };
 
-function formatCategoryTitle(raw) {
+export function formatCategoryTitle(raw) {
   const clean = String(raw || 'other').trim();
   const key = clean.toLowerCase();
   if (BUG_CATEGORY_LABELS[key]) return BUG_CATEGORY_LABELS[key];
   return clean.replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function formatReporterTitle(raw) {
+export function formatReporterTitle(raw) {
   const key = String(raw || 'consumer').trim().toLowerCase();
   return REPORTER_LABELS[key] || formatCategoryTitle(raw);
 }
 
-function fmtCurrency(val) {
+export function fmtCurrency(val) {
   const num = Number(val) || 0;
   return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
-function fmtDateTime(iso) {
+export function fmtDateTime(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('en-IN', {
     day: '2-digit',
@@ -86,7 +87,7 @@ function fmtDateTime(iso) {
   });
 }
 
-function matchesSearch(record, q) {
+export function matchesHelpDeskSearch(record, q) {
   if (!q) return true;
   const hay = [
     record.consumer_name,
@@ -125,6 +126,81 @@ function groupByTriageStatus(rows = [], statusKey = 'support_status') {
     else active.push(row);
   });
   return { active, followUp, resolved };
+}
+
+/**
+ * Computes categorized sidebar navigation groups from live Help Desk data
+ * so both the standalone HelpDeskApp left sidebar and embedded Admin Help Desk
+ * rail stay completely synchronized.
+ */
+export function buildHelpDeskNavGroups(data = null) {
+  const summary = data?.summary || {};
+  const bugs = data?.bug_reports || [];
+  const chunks = data?.stuck_chunks || [];
+
+  const categoryCounts = new Map();
+  const appCounts = new Map();
+  bugs.forEach((b) => {
+    const cat = (b.category || 'other').trim().toLowerCase() || 'other';
+    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+    const app = (b.reporter_type || 'consumer').trim().toLowerCase() || 'consumer';
+    appCounts.set(app, (appCounts.get(app) || 0) + 1);
+  });
+
+  const urgentCount =
+    (summary.payment_helpdesk_count || 0) +
+    (summary.open_bug_reports_count || 0) +
+    (summary.cart_no_checkout_count || 0);
+
+  return [
+    {
+      title: 'Priority Triage',
+      items: [
+        { id: 'overview', label: 'Urgent Overview', icon: Headphones, badge: urgentCount, highlightBadge: (summary.payment_helpdesk_count || 0) > 0 },
+        { id: 'payment_2plus', label: '2+ Failed Payments', icon: CreditCard, badge: summary.payment_helpdesk_count || 0, highlightBadge: (summary.payment_helpdesk_count || 0) > 0 },
+        { id: 'payment_single', label: '1st-Try Watchlist', icon: AlertTriangle, badge: summary.payment_single_fail_count || 0 },
+        { id: 'cart_no_checkout', label: 'Cart (No Checkout)', icon: ShoppingCart, badge: summary.cart_no_checkout_count || 0 },
+      ],
+    },
+    {
+      title: 'Flow Drop-off Chunks',
+      items: chunks.map((chunk) => ({
+        id: `chunk:${chunk.key}`,
+        label: chunk.label,
+        icon: Layers,
+        badge: chunk.count || 0,
+      })),
+    },
+    {
+      title: 'Bug Reports by Category',
+      items: [
+        { id: 'bugs:all', label: 'All Bug Reports', icon: Bug, badge: bugs.length, highlightBadge: (summary.open_bug_reports_count || 0) > 0 },
+        ...Array.from(categoryCounts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .map(([cat, count]) => ({
+            id: `bug_cat:${cat}`,
+            label: formatCategoryTitle(cat),
+            icon: Bug,
+            badge: count,
+          })),
+      ],
+    },
+    ...(appCounts.size > 0
+      ? [
+          {
+            title: 'Bug Reports by App',
+            items: Array.from(appCounts.entries())
+              .sort((a, b) => b[1] - a[1])
+              .map(([app, count]) => ({
+                id: `bug_app:${app}`,
+                label: formatReporterTitle(app),
+                icon: Smartphone,
+                badge: count,
+              })),
+          },
+        ]
+      : []),
+  ];
 }
 
 function StatusPill({ status }) {
@@ -419,158 +495,7 @@ function TriageControls({ ticketType, ticketKey, bugId, userId, currentStatus, e
   );
 }
 
-/**
- * Collapsible top-level card section with color accent, icon, badges, and body.
- */
-function SectionShell({
-  icon: Icon,
-  accentColor,
-  title,
-  subtitle,
-  countLabel,
-  badges = [],
-  isOpen,
-  onToggle,
-  rightSlot = null,
-  children,
-}) {
-  return (
-    <div
-      className="card-section"
-      style={{
-        marginBottom: 0,
-        padding: 0,
-        overflow: 'hidden',
-        borderTop: `3px solid ${accentColor}`,
-      }}
-    >
-      <div
-        style={{
-          padding: '16px 20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap',
-          background: 'var(--card-bg)',
-          borderBottom: isOpen ? '1px solid var(--border-color)' : 'none',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onToggle}
-          style={{
-            background: 'none',
-            border: 'none',
-            padding: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            cursor: 'pointer',
-            textAlign: 'left',
-            flex: 1,
-            minWidth: 240,
-          }}
-        >
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 11,
-              background: `${accentColor}18`,
-              color: accentColor,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Icon size={19} />
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                {title}
-              </h3>
-              <span
-                style={{
-                  background: `${accentColor}18`,
-                  color: accentColor,
-                  padding: '2px 9px',
-                  borderRadius: 999,
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                }}
-              >
-                {countLabel}
-              </span>
-              {badges.map((b, i) => (
-                <span
-                  key={i}
-                  style={{
-                    background: b.bg || 'var(--surface-subtle)',
-                    color: b.color || 'var(--text-muted)',
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    fontSize: '0.71rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {b.label}
-                </span>
-              ))}
-            </div>
-            <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              {subtitle}
-            </p>
-          </div>
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          {rightSlot}
-          <button
-            type="button"
-            onClick={onToggle}
-            style={{
-              border: '1px solid var(--border-color)',
-              background: 'var(--surface-subtle)',
-              color: 'var(--text-main)',
-              borderRadius: 9,
-              padding: '6px 10px',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              cursor: 'pointer',
-            }}
-          >
-            {isOpen ? (
-              <>
-                <ChevronDown size={15} /> Collapse
-              </>
-            ) : (
-              <>
-                <ChevronRight size={15} /> Expand
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {isOpen && (
-        <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Reusable collapsible sub-section inside any chunk (e.g. Bug Category, Stage Chunk, Status Group).
- */
-function SubGroup({ title, subtitle = '', count = 0, accent = '#6366f1', defaultOpen = true, extraBadge = null, children }) {
+function SubGroup({ title, subtitle = '', count = 0, accent = '#6366f1', defaultOpen = true, children }) {
   const [open, setOpen] = useState(defaultOpen);
 
   return (
@@ -616,7 +541,6 @@ function SubGroup({ title, subtitle = '', count = 0, accent = '#6366f1', default
           >
             {count}
           </span>
-          {extraBadge}
           {subtitle && (
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>
               • {subtitle}
@@ -638,29 +562,31 @@ function SubGroup({ title, subtitle = '', count = 0, accent = '#6366f1', default
 }
 
 /**
- * Shared live Help & Support Desk for Super Admin and City Admin portals.
- * Organizes every consumer & app support chunk into clear collapsible sections
- * and categorized sub-sections: 2+ failed payments, cart drop-offs,
- * consumer flow drop-off chunks, and categorized mobile bug reports.
+ * Shared Help & Support workspace.
+ * - Can run standalone inside HelpDeskApp (`hideLeftRail=true` because HelpDeskApp renders the full website sidebar on the left),
+ * - Or inside SuperAdminApp / CityAdminApp (`hideLeftRail=false`) with an integrated left-side section panel instead of top tabs.
  */
 export default function HelpSupportView({
   cityScope = null,
   initialSummary = null,
   onSummaryChange = null,
+  onDataLoaded = null,
+  selectedNavId = null,
+  onSelectNavId = null,
+  externalSearchQuery = null,
+  dateRange: controlledDateRange = null,
+  onDateRangeChange = null,
+  selectedCity: controlledCity = null,
+  onSelectedCityChange = null,
+  hideLeftRail = false,
+  hideToolbar = false,
+  onOpenStandaloneHelpDesk = null,
 }) {
-  const [dateRange, setDateRange] = useState('7d');
-  const [selectedCity, setSelectedCity] = useState(cityScope || 'all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeSection, setActiveSection] = useState('all'); // all | payment | cart | chunks | bugs
-  const [bugGroupBy, setBugGroupBy] = useState('category'); // category | reporter | status
-  const [bugAppFilter, setBugAppFilter] = useState('all'); // all | consumer | partner | delivery
+  const [internalDateRange, setInternalDateRange] = useState('7d');
+  const [internalCity, setInternalCity] = useState(cityScope || 'all');
+  const [internalSearch, setInternalSearch] = useState('');
+  const [internalNavId, setInternalNavId] = useState('overview');
   const [bugStatusFilter, setBugStatusFilter] = useState('all'); // all | open | resolved
-  const [openSections, setOpenSections] = useState({
-    payment: true,
-    cart: true,
-    chunks: true,
-    bugs: true,
-  });
 
   const [data, setData] = useState(() => initialSummary || null);
   const [loading, setLoading] = useState(true);
@@ -670,6 +596,13 @@ export default function HelpSupportView({
   const [previewImg, setPreviewImg] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
+  const dateRange = controlledDateRange ?? internalDateRange;
+  const setDateRange = onDateRangeChange ?? setInternalDateRange;
+  const selectedCity = controlledCity ?? internalCity;
+  const setSelectedCity = onSelectedCityChange ?? setInternalCity;
+  const activeNavId = selectedNavId ?? internalNavId;
+  const setActiveNavId = onSelectNavId ?? setInternalNavId;
+  const effectiveSearch = externalSearchQuery ?? internalSearch;
   const effectiveCity = cityScope || (selectedCity !== 'all' ? selectedCity : null);
 
   const loadData = useCallback(async () => {
@@ -679,14 +612,13 @@ export default function HelpSupportView({
     if (res && res.status === 'success') {
       setData(res);
       setLastSyncedAt(new Date());
-      if (onSummaryChange && res.summary) {
-        onSummaryChange(res.summary);
-      }
+      if (onSummaryChange && res.summary) onSummaryChange(res.summary);
+      if (onDataLoaded) onDataLoaded(res);
     } else {
       setErrorMsg('Could not load Help & Support data from backend. Click Refresh to retry.');
     }
     setLoading(false);
-  }, [dateRange, effectiveCity, onSummaryChange]);
+  }, [dateRange, effectiveCity, onSummaryChange, onDataLoaded]);
 
   useEffect(() => {
     loadData();
@@ -710,76 +642,40 @@ export default function HelpSupportView({
     setBusyTicketKey(null);
   };
 
-  const toggleMainSection = (key) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const q = searchTerm.trim().toLowerCase();
+  const q = effectiveSearch.trim().toLowerCase();
   const summary = data?.summary || {};
+  const navGroups = useMemo(() => buildHelpDeskNavGroups(data), [data]);
+
   const paymentHelpdesk = useMemo(
-    () => (data?.payment_helpdesk || []).filter((r) => matchesSearch(r, q)),
+    () => (data?.payment_helpdesk || []).filter((r) => matchesHelpDeskSearch(r, q)),
     [data, q]
   );
   const singleFailures = useMemo(
-    () => (data?.single_payment_failures || []).filter((r) => matchesSearch(r, q)),
+    () => (data?.single_payment_failures || []).filter((r) => matchesHelpDeskSearch(r, q)),
     [data, q]
   );
   const cartNoCheckout = useMemo(
-    () => (data?.cart_no_checkout || []).filter((r) => matchesSearch(r, q)),
+    () => (data?.cart_no_checkout || []).filter((r) => matchesHelpDeskSearch(r, q)),
     [data, q]
   );
   const stuckChunks = useMemo(
     () =>
-      (data?.stuck_chunks || []).map((chunk) => {
-        const users = (chunk.users || []).filter((u) => matchesSearch(u, q));
-        return { ...chunk, filteredUsers: users };
-      }),
+      (data?.stuck_chunks || []).map((chunk) => ({
+        ...chunk,
+        filteredUsers: (chunk.users || []).filter((u) => matchesHelpDeskSearch(u, q)),
+      })),
     [data, q]
   );
 
-  const filteredBugReports = useMemo(() => {
+  const bugReports = useMemo(() => {
     return (data?.bug_reports || []).filter((r) => {
-      if (!matchesSearch(r, q)) return false;
-      const appType = (r.reporter_type || 'consumer').toLowerCase();
-      if (bugAppFilter !== 'all' && appType !== bugAppFilter) return false;
+      if (!matchesHelpDeskSearch(r, q)) return false;
       const st = (r.status || 'open').toLowerCase();
       if (bugStatusFilter === 'open' && (st === 'resolved' || st === 'closed')) return false;
       if (bugStatusFilter === 'resolved' && st !== 'resolved' && st !== 'closed') return false;
       return true;
     });
-  }, [data, q, bugAppFilter, bugStatusFilter]);
-
-  const groupedBugSections = useMemo(() => {
-    const groupsMap = new Map();
-    filteredBugReports.forEach((bug) => {
-      let key;
-      let title;
-      if (bugGroupBy === 'reporter') {
-        key = (bug.reporter_type || 'consumer').toLowerCase();
-        title = formatReporterTitle(key);
-      } else if (bugGroupBy === 'status') {
-        key = (bug.status || 'open').toLowerCase();
-        title = (STATUS_STYLES[key] && STATUS_STYLES[key].label) || formatCategoryTitle(key);
-      } else {
-        key = (bug.category || 'other').trim().toLowerCase() || 'other';
-        title = formatCategoryTitle(bug.category || 'other');
-      }
-
-      if (!groupsMap.has(key)) {
-        groupsMap.set(key, { key, title, items: [], openCount: 0, resolvedCount: 0 });
-      }
-      const g = groupsMap.get(key);
-      g.items.push(bug);
-      const st = (bug.status || 'open').toLowerCase();
-      if (st === 'resolved' || st === 'closed') g.resolvedCount += 1;
-      else g.openCount += 1;
-    });
-
-    return Array.from(groupsMap.values()).sort((a, b) => b.openCount - a.openCount || b.items.length - a.items.length);
-  }, [filteredBugReports, bugGroupBy]);
-
-  const paymentGroups = useMemo(() => groupByTriageStatus(paymentHelpdesk), [paymentHelpdesk]);
-  const cartGroups = useMemo(() => groupByTriageStatus(cartNoCheckout), [cartNoCheckout]);
+  }, [data, q, bugStatusFilter]);
 
   const cityOptions = useMemo(() => {
     if (cityScope) return [cityScope];
@@ -795,19 +691,6 @@ export default function HelpSupportView({
     [cartNoCheckout]
   );
 
-  const sectionTabs = [
-    { id: 'all', label: 'All Organized Sections', count: (summary.payment_helpdesk_count || 0) + (summary.cart_no_checkout_count || 0) + (summary.open_bug_reports_count || 0) },
-    { id: 'payment', label: '2+ Failed Payments', count: summary.payment_helpdesk_count || 0 },
-    { id: 'cart', label: 'Cart (No Checkout)', count: summary.cart_no_checkout_count || 0 },
-    { id: 'chunks', label: 'Flow Drop-off Chunks', count: summary.total_stuck_count || 0 },
-    { id: 'bugs', label: 'Bug & Issue Sections', count: summary.open_bug_reports_count || 0 },
-  ];
-
-  const showPayment = activeSection === 'all' || activeSection === 'payment';
-  const showCart = activeSection === 'all' || activeSection === 'cart';
-  const showChunks = activeSection === 'all' || activeSection === 'chunks';
-  const showBugs = activeSection === 'all' || activeSection === 'bugs';
-
   const renderPaymentTicketRow = (ticket) => (
     <div
       key={ticket.ticket_key}
@@ -817,7 +700,7 @@ export default function HelpSupportView({
         borderRadius: 12,
         padding: 14,
         display: 'grid',
-        gridTemplateColumns: 'minmax(215px, 1.1fr) minmax(240px, 1.3fr) minmax(195px, 1fr) auto',
+        gridTemplateColumns: 'minmax(200px, 1.1fr) minmax(220px, 1.3fr) minmax(185px, 1fr) auto',
         gap: 14,
         alignItems: 'start',
       }}
@@ -882,9 +765,10 @@ export default function HelpSupportView({
         borderRadius: 12,
         padding: 14,
         display: 'grid',
-        gridTemplateColumns: 'minmax(215px, 1.1fr) minmax(240px, 1.4fr) minmax(160px, 0.8fr) auto',
+        gridTemplateColumns: 'minmax(200px, 1.1fr) minmax(220px, 1.4fr) minmax(150px, 0.8fr) auto',
         gap: 14,
         alignItems: 'start',
+        background: 'var(--card-bg)',
       }}
     >
       <ConsumerContactBlock
@@ -936,7 +820,7 @@ export default function HelpSupportView({
           borderRadius: 12,
           padding: 14,
           display: 'grid',
-          gridTemplateColumns: 'minmax(210px, 1fr) minmax(250px, 1.5fr) auto',
+          gridTemplateColumns: 'minmax(200px, 1fr) minmax(240px, 1.5fr) auto',
           gap: 16,
           alignItems: 'start',
           background: 'var(--card-bg)',
@@ -1031,70 +915,487 @@ export default function HelpSupportView({
     );
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* Header + Toolbar */}
-      <div
-        className="card-section"
-        style={{
-          marginBottom: 0,
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #dc2626, #f97316)',
-              color: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Headphones size={21} />
+  // Determine what to render on the right pane based on activeNavId
+  const renderMainPane = () => {
+    // 1. Overview (Priority summary cards + Urgent calls + Cart summary + Bug category summary)
+    if (activeNavId === 'overview') {
+      const paymentGroups = groupByTriageStatus(paymentHelpdesk);
+      const cartGroups = groupByTriageStatus(cartNoCheckout);
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div className="kpi-grid-modern" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+            <button
+              type="button"
+              onClick={() => setActiveNavId('payment_2plus')}
+              className="kpi-card-modern"
+              style={{ borderLeft: '4px solid #dc2626', textAlign: 'left', cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="stat-title">2+ Failed Payments</span>
+                <CreditCard size={18} color="#dc2626" />
+              </div>
+              <div className="stat-value" style={{ color: '#dc2626' }}>{summary.payment_helpdesk_count ?? 0}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Click to open urgent calls queue →</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNavId('cart_no_checkout')}
+              className="kpi-card-modern"
+              style={{ borderLeft: '4px solid #d97706', textAlign: 'left', cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="stat-title">Added to Cart (No Checkout)</span>
+                <ShoppingCart size={18} color="#d97706" />
+              </div>
+              <div className="stat-value" style={{ color: '#b45309' }}>{summary.cart_no_checkout_count ?? 0}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{fmtCurrency(totalAbandonCartValue)} unpurchased value →</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNavId(stuckChunks[0] ? `chunk:${stuckChunks[0].key}` : 'overview')}
+              className="kpi-card-modern"
+              style={{ borderLeft: '4px solid #6366f1', textAlign: 'left', cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="stat-title">Stuck in Flows</span>
+                <Layers size={18} color="#6366f1" />
+              </div>
+              <div className="stat-value">{summary.total_stuck_count ?? 0}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Browse stages from the left menu →</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNavId('bugs:all')}
+              className="kpi-card-modern"
+              style={{ borderLeft: '4px solid #059669', textAlign: 'left', cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="stat-title">App Bug Reports</span>
+                <Bug size={18} color="#059669" />
+              </div>
+              <div className="stat-value">{summary.open_bug_reports_count ?? 0}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Open out of {summary.total_bug_reports_count ?? 0} bugs →</div>
+            </button>
           </div>
+
+          {/* Urgent 2+ Failed Payments Preview */}
+          <div className="card-section" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                  Urgent Calls • 2+ Payment Failures ({paymentGroups.active.length})
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.77rem', color: 'var(--text-muted)' }}>
+                  Consumers awaiting immediate callback after failing payment multiple times
+                </p>
+              </div>
+              <button type="button" className="btn-secondary" style={{ fontSize: '0.76rem', padding: '6px 11px' }} onClick={() => setActiveNavId('payment_2plus')}>
+                Open Section →
+              </button>
+            </div>
+            {paymentGroups.active.length === 0 ? (
+              <div style={{ padding: '16px 8px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.84rem' }}>
+                No urgent 2+ payment failures right now.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {paymentGroups.active.slice(0, 5).map(renderPaymentTicketRow)}
+              </div>
+            )}
+          </div>
+
+          {/* Cart Without Checkout Preview */}
+          <div className="card-section" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                  Cart Drop-offs • Pending Follow-up ({cartGroups.active.length})
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.77rem', color: 'var(--text-muted)' }}>
+                  Latest consumers who added items to cart without reaching checkout
+                </p>
+              </div>
+              <button type="button" className="btn-secondary" style={{ fontSize: '0.76rem', padding: '6px 11px' }} onClick={() => setActiveNavId('cart_no_checkout')}>
+                View All ({cartNoCheckout.length}) →
+              </button>
+            </div>
+            {cartGroups.active.length === 0 ? (
+              <div style={{ padding: '16px 8px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.84rem' }}>
+                No cart drop-offs pending follow-up.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {cartGroups.active.slice(0, 5).map(renderCartRow)}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // 2. 2+ Failed Payments Section
+    if (activeNavId === 'payment_2plus') {
+      const groups = groupByTriageStatus(paymentHelpdesk);
+      return (
+        <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>
-              Consumer Help &amp; Support Desk
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Organized into dedicated sections: 2+ failed payments, cart drop-offs, flow drop-off chunks, and categorized bug reports
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              2+ Payment Failures — Support Callback Queue ({paymentHelpdesk.length})
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Consumers who tried paying 2 or more times without completing an order, with phone, items, and failure reason
             </p>
+          </div>
+          {paymentHelpdesk.length === 0 ? (
+            <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              No consumers have failed payment 2+ times in this window.
+            </div>
+          ) : (
+            <>
+              {groups.active.length > 0 && (
+                <SubGroup title="Needs Support Call Now" count={groups.active.length} accent="#dc2626" defaultOpen>
+                  {groups.active.map(renderPaymentTicketRow)}
+                </SubGroup>
+              )}
+              {groups.followUp.length > 0 && (
+                <SubGroup title="Contacted / In Follow-up" count={groups.followUp.length} accent="#2563eb" defaultOpen>
+                  {groups.followUp.map(renderPaymentTicketRow)}
+                </SubGroup>
+              )}
+              {groups.resolved.length > 0 && (
+                <SubGroup title="Resolved" count={groups.resolved.length} accent="#059669" defaultOpen={false}>
+                  {groups.resolved.map(renderPaymentTicketRow)}
+                </SubGroup>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // 3. 1st-Try Payment Watchlist
+    if (activeNavId === 'payment_single') {
+      return (
+        <div className="card-section" style={{ marginBottom: 0 }}>
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              1st-Try Payment Watchlist ({singleFailures.length})
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Auto-escalates to Urgent Callback Queue if a 2nd attempt fails
+            </p>
+          </div>
+          {singleFailures.length === 0 ? (
+            <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              No 1st-try payment failures recorded.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
+              {singleFailures.map((item) => (
+                <div
+                  key={item.ticket_key}
+                  style={{
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 12,
+                    padding: 12,
+                    background: 'var(--surface-subtle)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <ConsumerContactBlock
+                    name={item.consumer_name}
+                    phone={item.consumer_phone}
+                    email={item.consumer_email}
+                    city={item.city}
+                    copiedPhone={copiedPhone}
+                    onCopyPhone={handleCopyPhone}
+                  />
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#b45309' }}>
+                    {item.failure_reason} • {fmtCurrency(item.amount)}
+                  </div>
+                  <OrderingItemsList items={item.ordering_items} totalAmount={item.amount} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 4. Cart Without Checkout
+    if (activeNavId === 'cart_no_checkout') {
+      const groups = groupByTriageStatus(cartNoCheckout);
+      return (
+        <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                Added to Cart — Did Not Go to Checkout ({cartNoCheckout.length})
+              </h3>
+              <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Consumers with items sitting in cart or cart_add drop-offs • Total value {fmtCurrency(totalAbandonCartValue)}
+              </p>
+            </div>
+          </div>
+          {cartNoCheckout.length === 0 ? (
+            <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              No cart drop-offs in this window.
+            </div>
+          ) : (
+            <>
+              {groups.active.length > 0 && (
+                <SubGroup title="Pending Checkout Follow-up" count={groups.active.length} accent="#d97706" defaultOpen>
+                  {groups.active.map(renderCartRow)}
+                </SubGroup>
+              )}
+              {groups.followUp.length > 0 && (
+                <SubGroup title="Contacted" count={groups.followUp.length} accent="#2563eb" defaultOpen>
+                  {groups.followUp.map(renderCartRow)}
+                </SubGroup>
+              )}
+              {groups.resolved.length > 0 && (
+                <SubGroup title="Resolved" count={groups.resolved.length} accent="#059669" defaultOpen={false}>
+                  {groups.resolved.map(renderCartRow)}
+                </SubGroup>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // 5. Individual Flow Drop-off Chunk Stage (`chunk:<key>`)
+    if (activeNavId.startsWith('chunk:')) {
+      const targetKey = activeNavId.slice(6);
+      const chunk = stuckChunks.find((c) => c.key === targetKey);
+      const users = chunk?.filteredUsers || [];
+      return (
+        <div className="card-section" style={{ marginBottom: 0 }}>
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              {chunk?.label || 'Flow Stage'} ({users.length} consumers stuck)
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {chunk?.description || 'Consumers who stopped at this step before completing an order'}
+            </p>
+          </div>
+          {users.length === 0 ? (
+            <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              No consumers currently stuck at this stage.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 12 }}>
+              {users.map((u, idx) => (
+                <div
+                  key={`${u.user_id}-${idx}`}
+                  style={{
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 12,
+                    padding: 12,
+                    background: 'var(--surface-subtle)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <ConsumerContactBlock
+                    name={u.consumer_name}
+                    phone={u.consumer_phone}
+                    email={u.consumer_email}
+                    city={u.city}
+                    copiedPhone={copiedPhone}
+                    onCopyPhone={handleCopyPhone}
+                  />
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>{u.screen_name || u.flow || chunk?.label}</span>
+                    <span>{fmtDateTime(u.last_at || u.last_attempt_at || u.added_at)}</span>
+                  </div>
+                  <OrderingItemsList
+                    items={u.ordering_items || u.cart_items || []}
+                    totalAmount={u.amount || u.cart_value || 0}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 6. Bug Reports (`bugs:all`, `bug_cat:<cat>`, `bug_app:<app>`)
+    let bugTitle = 'All Mobile App Bug Reports';
+    let scopedBugs = bugReports;
+    if (activeNavId.startsWith('bug_cat:')) {
+      const catKey = activeNavId.slice(8);
+      bugTitle = `${formatCategoryTitle(catKey)} Reports`;
+      scopedBugs = bugReports.filter((b) => ((b.category || 'other').trim().toLowerCase() || 'other') === catKey);
+    } else if (activeNavId.startsWith('bug_app:')) {
+      const appKey = activeNavId.slice(8);
+      bugTitle = `${formatReporterTitle(appKey)} Bug Reports`;
+      scopedBugs = bugReports.filter((b) => (b.reporter_type || 'consumer').trim().toLowerCase() === appKey);
+    }
+
+    const bugGroups = groupByTriageStatus(scopedBugs, 'status');
+
+    return (
+      <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              {bugTitle} ({scopedBugs.length})
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Organized by ticket status with screenshots, device info, and reporter phone
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'open', label: 'Open Only' },
+              { id: 'resolved', label: 'Resolved' },
+            ].map((stOpt) => (
+              <button
+                key={stOpt.id}
+                type="button"
+                onClick={() => setBugStatusFilter(stOpt.id)}
+                style={{
+                  padding: '5px 11px',
+                  borderRadius: 999,
+                  border: bugStatusFilter === stOpt.id ? '1px solid #059669' : '1px solid var(--border-color)',
+                  background: bugStatusFilter === stOpt.id ? '#059669' : 'var(--surface-subtle)',
+                  color: bugStatusFilter === stOpt.id ? '#fff' : 'var(--text-main)',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {stOpt.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search name, phone, item, bug..."
+        {scopedBugs.length === 0 ? (
+          <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+            No bug reports in this section.
+          </div>
+        ) : (
+          <>
+            {bugGroups.active.length > 0 && (
+              <SubGroup title="Open Bugs Needing Triage" count={bugGroups.active.length} accent="#dc2626" defaultOpen>
+                {bugGroups.active.map(renderBugRow)}
+              </SubGroup>
+            )}
+            {bugGroups.followUp.length > 0 && (
+              <SubGroup title="In Progress / Contacted" count={bugGroups.followUp.length} accent="#2563eb" defaultOpen>
+                {bugGroups.followUp.map(renderBugRow)}
+              </SubGroup>
+            )}
+            {bugGroups.resolved.length > 0 && (
+              <SubGroup title="Resolved / Closed Bugs" count={bugGroups.resolved.length} accent="#059669" defaultOpen={bugStatusFilter === 'resolved'}>
+                {bugGroups.resolved.map(renderBugRow)}
+              </SubGroup>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Optional Embedded Toolbar */}
+      {!hideToolbar && (
+        <div
+          className="card-section"
+          style={{
+            marginBottom: 0,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
               style={{
-                padding: '8px 12px 8px 30px',
-                borderRadius: 10,
-                border: '1px solid var(--border-color)',
-                background: 'var(--surface-subtle)',
-                color: 'var(--text-main)',
-                fontSize: '0.82rem',
-                minWidth: 215,
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #dc2626, #f97316)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
-            />
+            >
+              <Headphones size={20} />
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                Help &amp; Support Desk
+              </h2>
+              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Pick any queue, flow drop-off chunk, or bug category on the left{lastSyncedAt ? ` • Synced ${fmtDateTime(lastSyncedAt)}` : ''}
+              </p>
+            </div>
           </div>
 
-          {!cityScope && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {externalSearchQuery === null && (
+              <div style={{ position: 'relative' }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  value={internalSearch}
+                  onChange={(e) => setInternalSearch(e.target.value)}
+                  placeholder="Search name, phone, bug..."
+                  style={{
+                    padding: '8px 12px 8px 30px',
+                    borderRadius: 10,
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--surface-subtle)',
+                    color: 'var(--text-main)',
+                    fontSize: '0.82rem',
+                    minWidth: 200,
+                  }}
+                />
+              </div>
+            )}
+
+            {!cityScope && (
+              <select
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--card-bg)',
+                  color: 'var(--text-main)',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                }}
+              >
+                <option value="all">All Cities</option>
+                {cityOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
-              value={selectedCity}
-              onChange={(e) => setSelectedCity(e.target.value)}
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
               style={{
                 padding: '8px 12px',
                 borderRadius: 10,
@@ -1105,47 +1406,48 @@ export default function HelpSupportView({
                 fontWeight: 600,
               }}
             >
-              <option value="all">All Cities</option>
-              {cityOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+              {HELP_DESK_RANGES.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
-          )}
 
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 10,
-              border: '1px solid var(--border-color)',
-              background: 'var(--card-bg)',
-              color: 'var(--text-main)',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-            }}
-          >
-            {RANGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={loadData}
+              disabled={loading}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', fontSize: '0.8rem' }}
+            >
+              <RefreshCw size={14} className={loading ? 'spin' : ''} />
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </button>
 
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={loadData}
-            disabled={loading}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', fontSize: '0.82rem' }}
-          >
-            <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
+            {onOpenStandaloneHelpDesk && (
+              <button
+                type="button"
+                onClick={onOpenStandaloneHelpDesk}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 13px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #5b21b6, #6366f1)',
+                  color: '#fff',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <ExternalLink size={14} /> Open Dedicated Help Desk
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {errorMsg && (
         <div
@@ -1167,487 +1469,100 @@ export default function HelpSupportView({
         </div>
       )}
 
-      {/* KPI Summary Grid */}
-      <div className="kpi-grid-modern" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-        <div className="kpi-card-modern" style={{ borderLeft: '4px solid #dc2626' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="stat-title">Payment Help Desk (2+ Tries)</span>
-            <CreditCard size={18} color="#dc2626" />
-          </div>
-          <div className="stat-value" style={{ color: '#dc2626' }}>{summary.payment_helpdesk_count ?? 0}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            Escalated on 2+ payment failures ({summary.payment_single_fail_count ?? 0} single try)
-          </div>
-        </div>
-
-        <div className="kpi-card-modern" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="stat-title">Added to Cart (No Checkout)</span>
-            <ShoppingCart size={18} color="#d97706" />
-          </div>
-          <div className="stat-value" style={{ color: '#b45309' }}>{summary.cart_no_checkout_count ?? 0}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            {fmtCurrency(totalAbandonCartValue)} waiting in unpurchased carts
-          </div>
-        </div>
-
-        <div className="kpi-card-modern" style={{ borderLeft: '4px solid #6366f1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="stat-title">Consumers Stuck in Flows</span>
-            <Layers size={18} color="#6366f1" />
-          </div>
-          <div className="stat-value">{summary.total_stuck_count ?? 0}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            Organized across every consumer stage chunk
-          </div>
-        </div>
-
-        <div className="kpi-card-modern" style={{ borderLeft: '4px solid #10b981' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="stat-title">App Bug &amp; Issue Reports</span>
-            <Bug size={18} color="#059669" />
-          </div>
-          <div className="stat-value">{summary.open_bug_reports_count ?? 0}</div>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            Open out of {summary.total_bug_reports_count ?? 0} reports{lastSyncedAt ? ` • Synced ${fmtDateTime(lastSyncedAt)}` : ''}
-          </div>
-        </div>
-      </div>
-
-      {/* Section Filter Bar + Expand/Collapse All */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {sectionTabs.map((tab) => {
-            const active = activeSection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveSection(tab.id)}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: 999,
-                  border: active ? '1px solid var(--primary-accent)' : '1px solid var(--border-color)',
-                  background: active ? 'var(--primary-accent)' : 'var(--card-bg)',
-                  color: active ? '#fff' : 'var(--text-main)',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 7,
-                  cursor: 'pointer',
-                }}
-              >
-                <span>{tab.label}</span>
-                <span
-                  style={{
-                    padding: '1px 7px',
-                    borderRadius: 999,
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    background: active ? 'rgba(255,255,255,0.22)' : 'var(--surface-subtle)',
-                    color: active ? '#fff' : 'var(--text-muted)',
-                  }}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {activeSection === 'all' && (
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ fontSize: '0.74rem', padding: '6px 11px' }}
-              onClick={() => setOpenSections({ payment: true, cart: true, chunks: true, bugs: true })}
-            >
-              Expand All Sections
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ fontSize: '0.74rem', padding: '6px 11px' }}
-              onClick={() => setOpenSections({ payment: false, cart: false, chunks: false, bugs: false })}
-            >
-              Collapse All
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* SECTION 1: Payment Failures (2+ Attempts) */}
-      {showPayment && (
-        <SectionShell
-          icon={CreditCard}
-          accentColor="#dc2626"
-          title="Section 1 • Payment Failures Help Desk (2+ Attempts)"
-          subtitle="Consumers who retried payment 2+ times without an order — mobile number, ordering items & failure reason"
-          countLabel={`${paymentHelpdesk.length} Escalated`}
-          badges={[
-            ...(paymentGroups.active.length ? [{ label: `${paymentGroups.active.length} Needs Call`, bg: 'rgba(220,38,38,0.1)', color: '#dc2626' }] : []),
-            ...(singleFailures.length ? [{ label: `${singleFailures.length} 1st-Try Watchlist`, bg: 'rgba(245,158,11,0.12)', color: '#b45309' }] : []),
-          ]}
-          isOpen={openSections.payment}
-          onToggle={() => toggleMainSection('payment')}
+      {/* Split Panel when inside Admin Panel; Single Main Pane when inside Standalone HelpDeskApp */}
+      {hideLeftRail ? (
+        renderMainPane()
+      ) : (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(240px, 265px) minmax(0, 1fr)',
+            gap: 18,
+            alignItems: 'start',
+          }}
         >
-          {paymentHelpdesk.length === 0 && singleFailures.length === 0 ? (
-            <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-              No failed payment attempts recorded in this date range.
-            </div>
-          ) : (
-            <>
-              {paymentGroups.active.length > 0 && (
-                <SubGroup
-                  title="Needs Support Call Now"
-                  subtitle="2+ failed or cancelled attempts awaiting outreach"
-                  count={paymentGroups.active.length}
-                  accent="#dc2626"
-                  defaultOpen
-                >
-                  {paymentGroups.active.map(renderPaymentTicketRow)}
-                </SubGroup>
-              )}
-
-              {paymentGroups.followUp.length > 0 && (
-                <SubGroup
-                  title="Contacted / In Follow-up"
-                  subtitle="Support team already reached out"
-                  count={paymentGroups.followUp.length}
-                  accent="#2563eb"
-                  defaultOpen
-                >
-                  {paymentGroups.followUp.map(renderPaymentTicketRow)}
-                </SubGroup>
-              )}
-
-              {paymentGroups.resolved.length > 0 && (
-                <SubGroup
-                  title="Resolved Payment Tickets"
-                  count={paymentGroups.resolved.length}
-                  accent="#059669"
-                  defaultOpen={false}
-                >
-                  {paymentGroups.resolved.map(renderPaymentTicketRow)}
-                </SubGroup>
-              )}
-
-              {singleFailures.length > 0 && (
-                <SubGroup
-                  title="1st-Try Payment Failures (Watchlist)"
-                  subtitle="Will auto-escalate to Urgent Support if consumer fails a 2nd attempt"
-                  count={singleFailures.length}
-                  accent="#d97706"
-                  defaultOpen={false}
-                >
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
-                    {singleFailures.map((item) => (
-                      <div
-                        key={item.ticket_key}
-                        style={{
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 12,
-                          padding: 12,
-                          background: 'var(--surface-subtle)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                        }}
-                      >
-                        <ConsumerContactBlock
-                          name={item.consumer_name}
-                          phone={item.consumer_phone}
-                          email={item.consumer_email}
-                          city={item.city}
-                          copiedPhone={copiedPhone}
-                          onCopyPhone={handleCopyPhone}
-                        />
-                        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#b45309' }}>
-                          1st Try: {item.failure_reason} • {fmtCurrency(item.amount)}
-                        </div>
-                        <OrderingItemsList items={item.ordering_items} totalAmount={item.amount} />
-                      </div>
-                    ))}
-                  </div>
-                </SubGroup>
-              )}
-            </>
-          )}
-        </SectionShell>
-      )}
-
-      {/* SECTION 2: Added to Cart Without Checkout */}
-      {showCart && (
-        <SectionShell
-          icon={ShoppingCart}
-          accentColor="#d97706"
-          title="Section 2 • Added to Cart (Did Not Go to Checkout)"
-          subtitle="Consumers who added tiffins or meals to cart without reaching checkout or placing an order"
-          countLabel={`${cartNoCheckout.length} Consumers`}
-          badges={[
-            { label: `${fmtCurrency(totalAbandonCartValue)} Cart Value`, bg: 'rgba(245,158,11,0.12)', color: '#b45309' },
-          ]}
-          isOpen={openSections.cart}
-          onToggle={() => toggleMainSection('cart')}
-        >
-          {cartNoCheckout.length === 0 ? (
-            <div style={{ padding: '20px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-              No cart-without-checkout drop-offs in this window.
-            </div>
-          ) : (
-            <>
-              {cartGroups.active.length > 0 && (
-                <SubGroup
-                  title="Waiting in Cart — Needs Nudge / Follow-up"
-                  subtitle="Consumers who have not been contacted yet"
-                  count={cartGroups.active.length}
-                  accent="#d97706"
-                  defaultOpen
-                >
-                  {cartGroups.active.map(renderCartRow)}
-                </SubGroup>
-              )}
-
-              {cartGroups.followUp.length > 0 && (
-                <SubGroup
-                  title="Contacted Cart Consumers"
-                  count={cartGroups.followUp.length}
-                  accent="#2563eb"
-                  defaultOpen={false}
-                >
-                  {cartGroups.followUp.map(renderCartRow)}
-                </SubGroup>
-              )}
-
-              {cartGroups.resolved.length > 0 && (
-                <SubGroup
-                  title="Resolved Cart Drop-offs"
-                  count={cartGroups.resolved.length}
-                  accent="#059669"
-                  defaultOpen={false}
-                >
-                  {cartGroups.resolved.map(renderCartRow)}
-                </SubGroup>
-              )}
-            </>
-          )}
-        </SectionShell>
-      )}
-
-      {/* SECTION 3: Every Consumer Flow Drop-off Chunk */}
-      {showChunks && (
-        <SectionShell
-          icon={Layers}
-          accentColor="#6366f1"
-          title="Section 3 • Consumer Flow Drop-off Chunks (Every Stage)"
-          subtitle="Every consumer step from Browsing to Checkout organized into stage sub-sections"
-          countLabel={`${summary.total_stuck_count ?? 0} Consumers Stuck`}
-          isOpen={openSections.chunks}
-          onToggle={() => toggleMainSection('chunks')}
-        >
-          {stuckChunks.map((chunk) => (
-            <SubGroup
-              key={chunk.key}
-              title={chunk.label}
-              subtitle={chunk.description}
-              count={chunk.filteredUsers.length}
-              accent="#6366f1"
-              defaultOpen={chunk.filteredUsers.length > 0}
-            >
-              {chunk.filteredUsers.length === 0 ? (
-                <div style={{ padding: '12px 8px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                  No consumers stuck at this stage.
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 10 }}>
-                  {chunk.filteredUsers.map((u, idx) => (
-                    <div
-                      key={`${u.user_id}-${idx}`}
-                      style={{
-                        border: '1px solid var(--border-color)',
-                        borderRadius: 12,
-                        padding: 12,
-                        background: 'var(--surface-subtle)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                      }}
-                    >
-                      <ConsumerContactBlock
-                        name={u.consumer_name}
-                        phone={u.consumer_phone}
-                        email={u.consumer_email}
-                        city={u.city}
-                        copiedPhone={copiedPhone}
-                        onCopyPhone={handleCopyPhone}
-                      />
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <span>{u.screen_name || u.flow || chunk.label}</span>
-                        <span>{fmtDateTime(u.last_at || u.last_attempt_at || u.added_at)}</span>
-                      </div>
-                      <OrderingItemsList
-                        items={u.ordering_items || u.cart_items || []}
-                        totalAmount={u.amount || u.cart_value || 0}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </SubGroup>
-          ))}
-        </SectionShell>
-      )}
-
-      {/* SECTION 4: Organized Mobile App Bug & Issue Reports */}
-      {showBugs && (
-        <SectionShell
-          icon={Bug}
-          accentColor="#059669"
-          title="Section 4 • App Bug & Issue Reports (Organized Sections)"
-          subtitle="Grouped into clean collapsible sections by Category, App Source, or Status"
-          countLabel={`${filteredBugReports.length} Reports`}
-          badges={[
-            { label: `${summary.open_bug_reports_count ?? 0} Open`, bg: 'rgba(239,68,68,0.1)', color: '#dc2626' },
-            { label: `${groupedBugSections.length} Sections`, bg: 'rgba(16,185,129,0.12)', color: '#059669' },
-          ]}
-          isOpen={openSections.bugs}
-          onToggle={() => toggleMainSection('bugs')}
-          rightSlot={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>Group by:</span>
-              {[
-                { id: 'category', label: 'Category' },
-                { id: 'reporter', label: 'App Source' },
-                { id: 'status', label: 'Status' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setBugGroupBy(opt.id)}
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: 8,
-                    border: bugGroupBy === opt.id ? '1px solid #059669' : '1px solid var(--border-color)',
-                    background: bugGroupBy === opt.id ? '#059669' : 'var(--surface-subtle)',
-                    color: bugGroupBy === opt.id ? '#fff' : 'var(--text-main)',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          }
-        >
-          {/* Bug Sub-Filter Toolbar */}
-          <div
+          {/* Left Help Desk Sections Sidebar */}
+          <aside
+            className="card-section"
             style={{
+              marginBottom: 0,
+              padding: '14px 10px',
+              position: 'sticky',
+              top: 86,
+              maxHeight: 'calc(100vh - 110px)',
+              overflowY: 'auto',
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 10,
-              flexWrap: 'wrap',
-              padding: '10px 12px',
-              borderRadius: 10,
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--border-color)',
+              flexDirection: 'column',
+              gap: 14,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>App:</span>
-              {[
-                { id: 'all', label: 'All Apps' },
-                { id: 'consumer', label: 'Consumer' },
-                { id: 'partner', label: 'Partner' },
-                { id: 'delivery', label: 'Delivery' },
-              ].map((appOpt) => (
-                <button
-                  key={appOpt.id}
-                  type="button"
-                  onClick={() => setBugAppFilter(appOpt.id)}
+            {navGroups.map((group) => (
+              <div key={group.title} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div
                   style={{
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    border: bugAppFilter === appOpt.id ? '1px solid var(--primary-accent)' : '1px solid var(--border-color)',
-                    background: bugAppFilter === appOpt.id ? 'var(--primary-accent)' : 'var(--card-bg)',
-                    color: bugAppFilter === appOpt.id ? '#fff' : 'var(--text-main)',
-                    fontSize: '0.73rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.7px',
+                    color: 'var(--text-muted)',
+                    padding: '2px 10px 4px',
                   }}
                 >
-                  {appOpt.label}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>Ticket State:</span>
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'open', label: 'Open / Active' },
-                { id: 'resolved', label: 'Resolved' },
-              ].map((stOpt) => (
-                <button
-                  key={stOpt.id}
-                  type="button"
-                  onClick={() => setBugStatusFilter(stOpt.id)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    border: bugStatusFilter === stOpt.id ? '1px solid var(--primary-accent)' : '1px solid var(--border-color)',
-                    background: bugStatusFilter === stOpt.id ? 'var(--primary-accent)' : 'var(--card-bg)',
-                    color: bugStatusFilter === stOpt.id ? '#fff' : 'var(--text-main)',
-                    fontSize: '0.73rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {stOpt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {groupedBugSections.length === 0 ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              No bug reports match the selected filters.
-            </div>
-          ) : (
-            groupedBugSections.map((group) => (
-              <SubGroup
-                key={group.key}
-                title={group.title}
-                subtitle={`${group.openCount} open • ${group.resolvedCount} resolved`}
-                count={group.items.length}
-                accent="#059669"
-                defaultOpen
-                extraBadge={
-                  group.openCount > 0 ? (
-                    <span
+                  {group.title}
+                </div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeNavId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveNavId(item.id)}
                       style={{
-                        background: 'rgba(239,68,68,0.1)',
-                        color: '#dc2626',
-                        padding: '2px 7px',
-                        borderRadius: 999,
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 9,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        border: 'none',
+                        background: active ? 'var(--primary-accent)' : 'transparent',
+                        color: active ? '#fff' : 'var(--text-main)',
+                        fontSize: '0.82rem',
+                        fontWeight: active ? 700 : 600,
+                        cursor: 'pointer',
+                        textAlign: 'left',
                       }}
                     >
-                      {group.openCount} Open
-                    </span>
-                  ) : null
-                }
-              >
-                {group.items.map(renderBugRow)}
-              </SubGroup>
-            ))
-          )}
-        </SectionShell>
+                      <Icon size={15} style={{ flexShrink: 0, opacity: active ? 1 : 0.78 }} />
+                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.label}
+                      </span>
+                      <span
+                        style={{
+                          padding: '1px 7px',
+                          borderRadius: 999,
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          background: active
+                            ? 'rgba(255,255,255,0.22)'
+                            : item.highlightBadge
+                              ? '#ef4444'
+                              : 'var(--surface-subtle)',
+                          color: active || item.highlightBadge ? '#fff' : 'var(--text-muted)',
+                        }}
+                      >
+                        {item.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </aside>
+
+          <div style={{ minWidth: 0 }}>{renderMainPane()}</div>
+        </div>
       )}
 
       {previewImg && (

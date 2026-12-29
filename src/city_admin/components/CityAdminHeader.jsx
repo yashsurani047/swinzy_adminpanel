@@ -1,8 +1,10 @@
 import React from 'react';
-import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, Building2 } from 'lucide-react';
+import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, Building2, Headphones } from 'lucide-react';
 
 export default function CityAdminHeader({
   activeTab,
+  setActiveTab,
+  onOpenHelpDeskWebsite,
   searchQuery,
   setSearchQuery,
   currentCityAdmin,
@@ -65,6 +67,27 @@ export default function CityAdminHeader({
       </div>
 
       <div className="header-actions">
+        <button
+          type="button"
+          onClick={() => (onOpenHelpDeskWebsite ? onOpenHelpDeskWebsite() : setActiveTab && setActiveTab('help_support'))}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '7px 12px',
+            borderRadius: '10px',
+            border: '1px solid rgba(220,38,38,0.28)',
+            background: 'rgba(220,38,38,0.08)',
+            color: '#b91c1c',
+            fontSize: '0.78rem',
+            fontWeight: '800',
+            cursor: 'pointer',
+          }}
+        >
+          <Headphones size={14} color="#dc2626" />
+          <span>Help Desk ↗</span>
+        </button>
+
         <button className="action-btn" aria-label="Notifications" title="City Notifications">
           <Bell size={20} />
           <span className="notification-dot" style={{ background: '#ea580c' }}></span>

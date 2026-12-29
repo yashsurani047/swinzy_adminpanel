@@ -36,7 +36,7 @@ import OrderDetailModal from '../components/modals/OrderDetailModal';
 import SubscriptionDetailModal from '../components/modals/SubscriptionDetailModal';
 import LogoutModal from '../components/modals/LogoutModal';
 
-export default function CityAdminApp() {
+export default function CityAdminApp({ onSwitchToHelpDeskWebsite = null }) {
   // City Admin Auth State
   const [currentCityAdmin, setCurrentCityAdmin] = useState(
     () => cityAdminService.getCurrentCityAdminSession()
@@ -517,6 +517,8 @@ export default function CityAdminApp() {
       <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
         <CityAdminHeader
           activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenHelpDeskWebsite={onSwitchToHelpDeskWebsite}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           currentCityAdmin={currentCityAdmin}
@@ -668,6 +670,10 @@ export default function CityAdminApp() {
                   initialSummary={helpDeskData}
                   onSummaryChange={(summary) =>
                     setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
+                  }
+                  onOpenStandaloneHelpDesk={
+                    onSwitchToHelpDeskWebsite ||
+                    (() => setActiveTab('help_support'))
                   }
                 />
               )}

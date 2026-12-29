@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Activity } from 'lucide-react';
+import { Search, Bell, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, Activity, Headphones } from 'lucide-react';
 
 export default function SuperAdminHeader({
   activeTab,
@@ -8,6 +8,7 @@ export default function SuperAdminHeader({
   setSearchQuery,
   adminUser,
   totalPendingCount = 0,
+  onOpenHelpDeskWebsite,
   onToggleMobileSidebar,
   isCollapsed = false,
   setIsCollapsed
@@ -62,6 +63,28 @@ export default function SuperAdminHeader({
       </div>
 
       <div className="header-actions" style={{ gap: '12px', flexShrink: 0 }}>
+        <button
+          type="button"
+          onClick={() => (onOpenHelpDeskWebsite ? onOpenHelpDeskWebsite() : setActiveTab && setActiveTab('help_support'))}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '7px 12px',
+            borderRadius: '10px',
+            border: '1px solid rgba(220,38,38,0.28)',
+            background: 'rgba(220,38,38,0.08)',
+            color: '#b91c1c',
+            fontSize: '0.8rem',
+            fontWeight: '800',
+            cursor: 'pointer',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <Headphones size={15} color="#dc2626" />
+          <span>Help Desk ↗</span>
+        </button>
+
         {setActiveTab && activeTab !== 'user_analytics' && (
           <button
             type="button"

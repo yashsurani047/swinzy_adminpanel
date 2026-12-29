@@ -47,7 +47,8 @@ import LogoutModal from '../components/modals/LogoutModal';
 export default function SuperAdminApp({
   adminUser,
   onLogout,
-  onSwitchToCityAdminWebsite
+  onSwitchToCityAdminWebsite,
+  onSwitchToHelpDeskWebsite
 }) {
   // Navigation State
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -543,6 +544,7 @@ export default function SuperAdminApp({
           adminUser={adminUser}
           totalPendingCount={totalPendingCount}
           onOpenCityAdminWebsite={onSwitchToCityAdminWebsite ? () => onSwitchToCityAdminWebsite(null) : null}
+          onOpenHelpDeskWebsite={onSwitchToHelpDeskWebsite}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
           isCollapsed={isSidebarCollapsed}
           setIsCollapsed={setIsSidebarCollapsed}
@@ -756,6 +758,7 @@ export default function SuperAdminApp({
                   onSummaryChange={(summary) =>
                     setHelpDeskData((prev) => ({ ...(prev || {}), summary }))
                   }
+                  onOpenStandaloneHelpDesk={onSwitchToHelpDeskWebsite}
                 />
               )}
 
