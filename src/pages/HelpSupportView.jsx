@@ -18,7 +18,9 @@ import {
   ShoppingCart,
   Smartphone,
   Store,
+  TrendingUp,
   User,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { fetchHelpDeskData, updateHelpDeskTicket } from '../services/analyticsService';
@@ -157,6 +159,7 @@ export function buildHelpDeskNavGroups(data = null) {
       title: 'Priority Triage',
       items: [
         { id: 'overview', label: 'Urgent Overview', icon: Headphones, badge: urgentCount, highlightBadge: (summary.payment_helpdesk_count || 0) > 0 },
+        { id: 'conversion', label: 'Consumer & Funnel %', icon: TrendingUp, badge: data?.conversion_stats ? `${data.conversion_stats.real_consumer_pct ?? 0}%` : '' },
         { id: 'payment_2plus', label: '2+ Failed Payments', icon: CreditCard, badge: summary.payment_helpdesk_count || 0, highlightBadge: (summary.payment_helpdesk_count || 0) > 0 },
         { id: 'payment_single', label: '1st-Try Watchlist', icon: AlertTriangle, badge: summary.payment_single_fail_count || 0 },
         { id: 'cart_no_checkout', label: 'Cart (No Checkout)', icon: ShoppingCart, badge: summary.cart_no_checkout_count || 0 },
@@ -491,6 +494,207 @@ function TriageControls({ ticketType, ticketKey, bugId, userId, currentStatus, e
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function HelpDeskSkeleton() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="kpi-grid-modern" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+        {[1, 2, 3, 4].map((idx) => (
+          <div key={idx} className="kpi-card-modern" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="shimmer-box" style={{ height: 14, width: '58%' }} />
+              <div className="shimmer-box" style={{ height: 22, width: 22, borderRadius: 6 }} />
+            </div>
+            <div className="shimmer-box" style={{ height: 30, width: '42%' }} />
+            <div className="shimmer-box" style={{ height: 12, width: '75%' }} />
+          </div>
+        ))}
+      </div>
+
+      <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="shimmer-box" style={{ height: 20, width: 260 }} />
+        <div className="shimmer-box" style={{ height: 18, width: '100%', borderRadius: 999 }} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10 }}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="shimmer-box" style={{ height: 74, width: '100%' }} />
+          ))}
+        </div>
+      </div>
+
+      <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="shimmer-box" style={{ height: 18, width: 220 }} />
+        {[1, 2, 3].map((row) => (
+          <div
+            key={row}
+            style={{
+              border: '1px solid var(--border-color)',
+              borderRadius: 12,
+              padding: 14,
+              display: 'grid',
+              gridTemplateColumns: '1fr 1.3fr 0.9fr',
+              gap: 14,
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="shimmer-box" style={{ height: 15, width: '65%' }} />
+              <div className="shimmer-box" style={{ height: 13, width: '50%' }} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="shimmer-box" style={{ height: 14, width: '85%' }} />
+              <div className="shimmer-box" style={{ height: 13, width: '55%' }} />
+            </div>
+            <div className="shimmer-box" style={{ height: 32, width: '75%' }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const STAGE_BAR_COLORS = {
+  browsed: '#6366f1',
+  cart_add: '#f59e0b',
+  checkout_started: '#3b82f6',
+  payment_tried: '#ec4899',
+  order_placed: '#10b981',
+};
+
+function ConversionAnalyticsPanel({ conversion }) {
+  if (!conversion) return null;
+  const total = conversion.total_registered_consumers || 0;
+  const realCount = conversion.real_consumers_count || 0;
+  const fakeOrUnconvertedCount = conversion.unconverted_consumers_count || 0;
+  const realPct = conversion.real_consumer_pct ?? 0;
+  const unconvertedPct = conversion.unconverted_consumer_pct ?? 0;
+  const repeatCount = conversion.repeat_consumers_count || 0;
+  const repeatPct = conversion.repeat_consumer_pct ?? 0;
+  const verifiedPct = conversion.verified_consumer_pct ?? 0;
+  const stages = conversion.stages || [];
+
+  return (
+    <div className="card-section" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <UserCheck size={18} color="#10b981" />
+            Fake / Unconverted to Real Consumer &amp; Order Conversion %
+          </h3>
+          <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+            Tracks how many registered signups became real ordering consumers and step-by-step checkout percentages
+          </p>
+        </div>
+        <span
+          style={{
+            background: 'rgba(16,185,129,0.12)',
+            color: '#047857',
+            padding: '4px 11px',
+            borderRadius: 999,
+            fontSize: '0.75rem',
+            fontWeight: 800,
+          }}
+        >
+          {realPct}% Converted ({realCount} / {total})
+        </span>
+      </div>
+
+      {/* Real vs Unconverted/Fake Signups Bar */}
+      <div
+        style={{
+          border: '1px solid var(--border-color)',
+          borderRadius: 14,
+          padding: 14,
+          background: 'var(--surface-subtle)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.82rem', fontWeight: 700 }}>
+          <span style={{ color: '#059669' }}>
+            Real Ordering Consumers: {realCount.toLocaleString('en-IN')} ({realPct}%)
+          </span>
+          <span style={{ color: '#64748b' }}>
+            Non-Ordering / Unconverted Signups: {fakeOrUnconvertedCount.toLocaleString('en-IN')} ({unconvertedPct}%)
+          </span>
+        </div>
+
+        <div style={{ height: 14, borderRadius: 999, background: '#e2e8f0', overflow: 'hidden', display: 'flex' }}>
+          <div
+            style={{
+              width: `${Math.min(100, realPct)}%`,
+              background: 'linear-gradient(90deg, #10b981, #059669)',
+              transition: 'width 0.6s ease',
+            }}
+          />
+          <div
+            style={{
+              width: `${Math.min(100, unconvertedPct)}%`,
+              background: 'rgba(148, 163, 184, 0.45)',
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+          <span>
+            Verified Profiles: <strong style={{ color: 'var(--text-main)' }}>{verifiedPct}%</strong>
+          </span>
+          <span>
+            Repeat Buyers (2+ Orders): <strong style={{ color: '#6366f1' }}>{repeatCount} ({repeatPct}% of real consumers)</strong>
+          </span>
+          <span>
+            2+ Pay Failures: <strong style={{ color: '#dc2626' }}>{conversion.payment_2plus_fail_pct_of_tries ?? 0}% of payment tries</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Stage-by-Stage Funnel Percentage Breakdown */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10 }}>
+        {stages.map((st) => {
+          const color = STAGE_BAR_COLORS[st.key] || '#6366f1';
+          return (
+            <div
+              key={st.key}
+              style={{
+                border: '1px solid var(--border-color)',
+                borderRadius: 12,
+                padding: 12,
+                background: 'var(--card-bg)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                {st.label}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ fontSize: '1.25rem', fontWeight: 900, color }}>
+                  {st.pct_of_consumers}%
+                </span>
+                <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  {st.count.toLocaleString('en-IN')} users
+                </span>
+              </div>
+              <div style={{ height: 6, borderRadius: 999, background: 'var(--border-color)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${Math.min(100, st.pct_of_consumers)}%`,
+                    height: '100%',
+                    background: color,
+                    borderRadius: 999,
+                  }}
+                />
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                Step conversion: <strong>{st.pct_from_prev}%</strong>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -917,7 +1121,17 @@ export default function HelpSupportView({
 
   // Determine what to render on the right pane based on activeNavId
   const renderMainPane = () => {
-    // 1. Overview (Priority summary cards + Urgent calls + Cart summary + Bug category summary)
+    if (loading) {
+      return <HelpDeskSkeleton />;
+    }
+
+    const conversionStats = data?.conversion_stats || null;
+
+    if (activeNavId === 'conversion') {
+      return <ConversionAnalyticsPanel conversion={conversionStats} />;
+    }
+
+    // 1. Overview (Priority summary cards + Conversion % breakdown + Urgent calls + Cart summary)
     if (activeNavId === 'overview') {
       const paymentGroups = groupByTriageStatus(paymentHelpdesk);
       const cartGroups = groupByTriageStatus(cartNoCheckout);
@@ -954,32 +1168,36 @@ export default function HelpSupportView({
 
             <button
               type="button"
-              onClick={() => setActiveNavId(stuckChunks[0] ? `chunk:${stuckChunks[0].key}` : 'overview')}
+              onClick={() => setActiveNavId('conversion')}
               className="kpi-card-modern"
-              style={{ borderLeft: '4px solid #6366f1', textAlign: 'left', cursor: 'pointer' }}
+              style={{ borderLeft: '4px solid #10b981', textAlign: 'left', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="stat-title">Stuck in Flows</span>
-                <Layers size={18} color="#6366f1" />
+                <span className="stat-title">Real Consumer Conversion</span>
+                <TrendingUp size={18} color="#10b981" />
               </div>
-              <div className="stat-value">{summary.total_stuck_count ?? 0}</div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Browse stages from the left menu →</div>
+              <div className="stat-value" style={{ color: '#059669' }}>{conversionStats?.real_consumer_pct ?? 0}%</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {conversionStats?.real_consumers_count ?? 0} real / {conversionStats?.total_registered_consumers ?? 0} total →
+              </div>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveNavId('bugs:all')}
               className="kpi-card-modern"
-              style={{ borderLeft: '4px solid #059669', textAlign: 'left', cursor: 'pointer' }}
+              style={{ borderLeft: '4px solid #6366f1', textAlign: 'left', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="stat-title">App Bug Reports</span>
-                <Bug size={18} color="#059669" />
+                <Bug size={18} color="#6366f1" />
               </div>
               <div className="stat-value">{summary.open_bug_reports_count ?? 0}</div>
               <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Open out of {summary.total_bug_reports_count ?? 0} bugs →</div>
             </button>
           </div>
+
+          <ConversionAnalyticsPanel conversion={conversionStats} />
 
           {/* Urgent 2+ Failed Payments Preview */}
           <div className="card-section" style={{ marginBottom: 0 }}>

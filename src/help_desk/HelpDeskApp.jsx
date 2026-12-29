@@ -164,7 +164,7 @@ export default function HelpDeskApp({
                     <Icon size={17} />
                     {!isSidebarCollapsed && <span>{item.label}</span>}
 
-                    {item.badge > 0 && (
+                    {item.badge !== undefined && item.badge !== '' && item.badge !== 0 && (
                       <span
                         style={{
                           marginLeft: isSidebarCollapsed ? '0' : 'auto',
@@ -189,6 +189,15 @@ export default function HelpDeskApp({
               })}
             </div>
           ))}
+
+          {!liveData && !isSidebarCollapsed && (
+            <div style={{ padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="shimmer-dark" style={{ height: 10, width: '55%' }} />
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="shimmer-dark" style={{ height: 30, width: '100%' }} />
+              ))}
+            </div>
+          )}
 
           {onLogout && (
             <div
